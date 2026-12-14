@@ -18,8 +18,8 @@ For standalone builds, use the existing `eas.json` profiles, your own Expo proje
 
 - **Dashboard:** today's classes, a preview of grade history, and general EDUx announcement titles.
 - **Plan zajęć:** GAKKO's **today-only** schedule. Full-week timetables are not implemented; that service has a separate login.
-- **Oceny:** grade history with course/lecturer search, semester filters and expandable assessment details. No invented GPA or inferred pass/fail status.
-- **Ogłoszenia:** readable plain-text announcements, expandable inline. Attachments, actionable links and pagination are not implemented.
+- **Oceny:** grade history with accent-insensitive course/code/lecturer search, semester filters, reset filters and expandable assessment details. No invented GPA or inferred pass/fail status.
+- **Ogłoszenia:** search titles, authors and full announcement text, then expand and select readable text inline. Attachments, actionable links and pagination are not implemented. Both searches work locally, without uploading queries.
 - **Konto i prywatność:** session status and university sign-out.
 
 **English / Polski:** choose the interface language in **Account & privacy → Language**. The initial language follows the runtime locale (Polish for `pl`, English otherwise). The choice lasts for the current app session; it is not saved across app restarts. Dates use the chosen language and Warsaw time. University records and the official sign-in page are not translated or changed.

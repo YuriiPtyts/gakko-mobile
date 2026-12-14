@@ -68,6 +68,11 @@ const en = {
   language: 'Language',
   languageScope: 'Interface language only. University content and sign-in stay in their original language.',
   languageSession: 'This choice applies during the current app session.',
+  clearSearch: 'Clear search',
+  announcementSearchLabel: 'Search announcements',
+  announcementSearchPlaceholder: 'Title, author or announcement text',
+  announcementResults: 'Announcements ({count})',
+  resetFilters: 'Reset filters',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -138,6 +143,11 @@ const pl: Record<MessageKey, string> = {
   language: 'Język',
   languageScope: 'Tylko język interfejsu. Treści uczelni i strona logowania pozostają w oryginalnym języku.',
   languageSession: 'Wybór obowiązuje podczas bieżącej sesji aplikacji.',
+  clearSearch: 'Wyczyść wyszukiwanie',
+  announcementSearchLabel: 'Szukaj w ogłoszeniach',
+  announcementSearchPlaceholder: 'Tytuł, autor lub treść ogłoszenia',
+  announcementResults: 'Ogłoszenia ({count})',
+  resetFilters: 'Wyczyść filtry',
 };
 
 export const dictionaries = { en, pl };

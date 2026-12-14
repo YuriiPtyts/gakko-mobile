@@ -17,12 +17,12 @@ export function IconButton({ icon, label, onPress, disabled = false }: {
   );
 }
 
-export function ActionButton({ label, onPress, secondary = false }: {
-  label: string; onPress: () => void; secondary?: boolean;
+export function ActionButton({ label, onPress, secondary = false, disabled = false }: {
+  label: string; onPress: () => void; secondary?: boolean; disabled?: boolean;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [styles.action, secondary && styles.secondary, pressed && styles.disabled]}>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} accessibilityState={{ disabled }}
+      style={({ pressed }) => [styles.action, secondary && styles.secondary, (pressed || disabled) && styles.disabled]}>
       <Text style={[styles.actionText, secondary && { color: colors.accent }]}>{label}</Text>
     </Pressable>
   );
