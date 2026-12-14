@@ -1,20 +1,26 @@
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
-import { locales, resolveLanguage, translate, type Language, type MessageKey } from './messages';
+import { locales, translate, type Language, type MessageKey } from './messages';
+import { readLanguagePreference, writeLanguagePreference } from './languagePreference';
+import { preferenceStorage } from './preferenceStorage';
 
 type I18nState = {
   language: Language; locale: string; setLanguage: (language: Language) => void;
+  storageError: boolean;
   t: (key: MessageKey, parameters?: Record<string, string | number>) => string;
 };
 const Context = createContext<I18nState | null>(null);
 
 export function I18nProvider({ children }: PropsWithChildren) {
-  const [language, setLanguage] = useState<Language>(() => {
-    try { return resolveLanguage(Intl.DateTimeFormat().resolvedOptions().locale); }
-    catch { return 'en'; }
+  const [preference, setPreference] = useState(() => {
+    let locale: string | undefined;
+    try { locale = Intl.DateTimeFormat().resolvedOptions().locale; } catch { /* English fallback. */ }
+    return readLanguagePreference(preferenceStorage, locale);
   });
-  const value = useMemo(() => ({ language, locale: locales[language], setLanguage,
+  const { language, storageError } = preference;
+  const value = useMemo(() => ({ language, storageError, locale: locales[language],
+    setLanguage: (next: Language) => setPreference({ language: next, storageError: !writeLanguagePreference(preferenceStorage, next) }),
     t: (key: MessageKey, parameters?: Record<string, string | number>) => translate(language, key, parameters),
-  }), [language]);
+  }), [language, storageError]);
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const previous = document.documentElement.lang;

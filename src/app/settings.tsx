@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import LanguagePicker from '../components/LanguagePicker';
 
 export default function SettingsScreen() {
-  const { t } = useI18n();
+  const { t, storageError } = useI18n();
   const { status, signIn, signOut } = useGakko();
   const login = () => { router.dismissTo('/'); signIn(); };
   return <SafeAreaView style={local.screen} edges={['bottom', 'left', 'right']}>
@@ -17,7 +17,7 @@ export default function SettingsScreen() {
         <Text accessibilityRole="header" style={local.heading}>{t('language')}</Text>
         <LanguagePicker />
         <Text style={local.text}>{t('languageScope')}</Text>
-        <Text style={local.note}>{t('languageSession')}</Text>
+        <Text accessibilityLiveRegion="polite" style={local.note}>{t(storageError ? 'languageSaveFailed' : 'languageSaved')}</Text>
       </View>
       <View style={local.section}>
         <Text accessibilityRole="header" style={local.heading}>{t('account')}</Text>
