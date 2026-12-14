@@ -1,0 +1,73 @@
+# GAKKO Companion
+
+Unofficial **native React Native / Expo** reader for PJATK. Dashboard, timetable, grades and announcements are React Native screens, not pages displayed inside a browser.
+
+## Run
+
+```sh
+nvm use
+npm ci
+npx expo start --go --lan --port 8082
+```
+
+Use a matching Expo Go version. On physical iPhones, Expo CLI and Expo Go must be signed into the same Expo account (`npx expo login --browser`). The Expo account is separate from the PJATK account. Keep the phone on the Mac's Wi-Fi. Reload Expo Go after replacing the previous wrapper.
+
+For standalone builds, use the existing `eas.json` profiles, your own Expo project configuration and signing credentials. No build, commit, push or store publication is performed automatically.
+
+## Native screens
+
+- **Dashboard:** today's classes, a preview of grade history, and general EDUx announcement titles.
+- **Plan zajęć:** GAKKO's **today-only** schedule. Full-week timetables are not implemented; that service has a separate login.
+- **Oceny:** grade history with course/lecturer search, semester filters and expandable assessment details. No invented GPA or inferred pass/fail status.
+- **Ogłoszenia:** readable plain-text announcements, expandable inline. Attachments, actionable links and pagination are not implemented.
+- **Konto i prywatność:** session status and university sign-out.
+
+Styling follows the inspected GAKKO page: Poppins, pale `#F2F3F8` background, white panels with 4px corners and red accents. Native navigation, legible mobile text, touch targets, pull-to-refresh, search and inline details replace desktop interactions. Small red labels/buttons use a slightly darker red for contrast.
+
+## Requests and authentication
+
+The inspected university routes return server-rendered HTML, not a documented JSON API for these views:
+
+| Resource | Verified GET route |
+| --- | --- |
+| Today's schedule | `/dashboard` |
+| Grade history | `/deanery/grades-history` |
+| General announcements | `/edux/general-announcements` |
+
+`ReadOnlyClient` exposes only these three named operations, not arbitrary URLs, methods, scripts or forms. Responses are parsed as **inert documents** and converted into bounded, validated records. Changed markup reports an error instead of silently showing an empty list. No test, assignment, application, payment or university record is submitted or changed.
+
+**Transport trade-off:** to work in Expo Go without extracting HttpOnly cookies or registering an unauthorized OAuth client, an isolated WebView owns the university session and executes the allowlisted GET requests. It is visible only during sign-in. Native screens receive structured records, never entire documents, passwords, session cookies or tokens. This is native UI with a session-bound WebView transport, **not direct native HTTP authentication**. A future native transport requires a supported university authentication route or an appropriately tested native cookie adapter/development build.
+
+University sign-in and explicit sign-out (`/Account/Logout`) are the authentication exceptions to the read-only content policy. Account changes and session expiry clear in-memory academic records and reject pending requests. Remote sign-out is confirmed by a read-only session check; offline/failed logout is reported as unconfirmed, not successful. Every app launch requires an explicit sign-in tap, so a retained cookie after an interrupted logout never restores private data automatically. Closing sign-in cancels the attempt. WebView owns university cookies; the app does not persist academic records or collect analytics.
+
+`npm run web` renders the native layouts on the web, with an explicit sign-in limitation. Browser GAKKO sessions cannot be imported into the mobile app or this web preview. No fake grades or timetable entries are bundled into normal app screens.
+
+## Verification
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npx expo-doctor
+npx expo export --platform ios --platform android
+```
+
+Tests use synthetic documents matching the inspected GAKKO structure, and exercise the real parsing/serialized request path with a controlled HTTP seam. Live read-only checks against the user's signed-in desktop session confirmed parsing for all three routes; no private responses were saved in the repository or GitHub issues.
+
+The parser is compiled from `src/data/parsePortalDocument.ts` into `parserSource.generated.ts` at development time. After editing the canonical parser, run `npm run generate:parser`; `npm test` checks that the generated source is current. Do **not** copy parser code with `Function.toString()`: Hermes may return a `[bytecode]` placeholder instead of executable source. A regression test reproduces this engine behavior through the request interface.
+
+With Metro running, `npm run test:compiled-ios` also checks the actual iOS-targeted JavaScript module and request path using synthetic HTML. It runs in Node/JSDOM, not on an iPhone, and is not a substitute for device verification. Development error messages include a non-sensitive diagnostic code, never account records, response bodies, cookies or tokens.
+
+**Not verified:** end-to-end session restoration/sign-in/MFA/sign-out on physical iOS/Android, and native process/background behavior. A successful desktop parser check is not proof of device authentication. Do not share passwords, cookies or authenticated request dumps when reporting a problem.
+
+The dependency audit currently reports three moderate findings in Expo's transitive build/fingerprinting chain (`minimatch` → `@expo/fingerprint` → `expo`). npm's forced fix would downgrade Expo across major versions and has not been applied. Recheck upstream fixes before distribution.
+
+## Structure
+
+- `src/app/(tabs)/`: native read-only screens.
+- `src/data/`: typed records, inert HTML parsing and the fixed read-only client.
+- `src/session/`: isolated university authentication/request host; no portal content as app UI.
+- `src/state/GakkoProvider.tsx`: session lifecycle and in-memory records.
+- `docs/plans/native-read-only.md`: accepted scope and current limitations.
+
+Not affiliated with PJATK. Check university policies, branding permission and store requirements before distributing the app.

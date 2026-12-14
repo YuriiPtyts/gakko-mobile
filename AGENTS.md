@@ -23,6 +23,8 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+The WebView parser is bundled as generated JavaScript source, not a stringified native-runtime function. After editing `src/data/parsePortalDocument.ts`, run `npm run generate:parser`; `npm test` checks that the generated source is current. Do not use `Function.toString()` to transfer code out of Hermes.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
@@ -39,3 +41,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Agent skills
+
+### Issue tracker
+GitHub Issues in YuriiPtyts/gakko-mobile; external PRs are not a triage surface.
+See docs/agents/issue-tracker.md.
+
+### Triage labels
+Use the five standard labels. See docs/agents/triage-labels.md.
+
+### Domain docs
+Single-context glossary and decision log. See docs/agents/domain.md.
