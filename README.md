@@ -26,6 +26,8 @@ For standalone builds, use the existing `eas.json` profiles, your own Expo proje
 
 Styling follows the inspected GAKKO page: Poppins, pale `#F2F3F8` background, white panels with 4px corners and red accents. Native navigation, legible mobile text, touch targets, pull-to-refresh, search and inline details replace desktop interactions. Small red labels/buttons use a slightly darker red for contrast.
 
+Each content screen also has a **Refresh** button, so refreshing does not require a pull gesture. Returning to the app revalidates previously loaded resources older than a minute (or from a previous Warsaw date), skipping requests already in progress. Failed refreshes keep the last successful read with an explicit warning; older update labels include the date.
+
 ## Requests and authentication
 
 The inspected university routes return server-rendered HTML, not a documented JSON API for these views:

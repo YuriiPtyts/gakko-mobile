@@ -6,6 +6,7 @@ import { isPortalUrl } from '../portal/policy';
 import UniversitySession from '../session/UniversitySession';
 import type { SessionStatus } from '../session/types';
 import { SessionLifecycle } from '../session/SessionLifecycle';
+import { resourcesToRevalidate } from '../data/freshness';
 
 export type ResourceState<R extends Resource> = { data: DataByResource[R] | null; loading: boolean; error: ReadErrorCode | null; updatedAt: number | null };
 type Resources = { [R in Resource]: ResourceState<R> };
@@ -120,8 +121,13 @@ export function GakkoProvider({ children }: PropsWithChildren) {
   }, [lifecycle, changeStatus]);
 
   useEffect(() => {
+    let previousState = AppState.currentState;
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active' && statusRef.current === 'ready') void load('dashboard', true);
+      const returning = state === 'active' && previousState !== 'active';
+      previousState = state;
+      if (returning && statusRef.current === 'ready') {
+        for (const resource of resourcesToRevalidate(cache.current, Date.now())) void load(resource, true);
+      }
     });
     return () => { subscription.remove(); };
   }, [load]);

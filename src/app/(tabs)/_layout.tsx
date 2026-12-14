@@ -22,7 +22,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: t('dashboard'), tabBarAccessibilityLabel: t('dashboard'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'grid' : 'grid-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
       <Tabs.Screen name="timetable" options={{ title: t('timetable'), tabBarAccessibilityLabel: t('timetable'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'calendar' : 'calendar-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
       <Tabs.Screen name="grades" options={{ title: t('grades'), tabBarAccessibilityLabel: t('grades'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'school' : 'school-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
-      <Tabs.Screen name="announcements" options={{ title: t('announcements'), tabBarAccessibilityLabel: t('announcements'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'megaphone' : 'megaphone-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
+      <Tabs.Screen name="announcements" options={{ title: t('announcements'), tabBarLabel: t('announcementsTab'), tabBarAccessibilityLabel: t('announcements'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'megaphone' : 'megaphone-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
     </Tabs>
   );
 }

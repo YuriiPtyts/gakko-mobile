@@ -70,9 +70,13 @@ const en = {
   languageSession: 'This choice applies during the current app session.',
   clearSearch: 'Clear search',
   announcementSearchLabel: 'Search announcements',
-  announcementSearchPlaceholder: 'Title, author or announcement text',
+  announcementSearchPlaceholder: 'Title, author or text',
   announcementResults: 'Announcements ({count})',
   resetFilters: 'Reset filters',
+  refresh: 'Refresh',
+  refreshing: 'Refreshing…',
+  cachedDataWarning: 'This view still uses the last successful read and may be out of date.',
+  announcementsTab: 'Notices',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -145,9 +149,13 @@ const pl: Record<MessageKey, string> = {
   languageSession: 'Wybór obowiązuje podczas bieżącej sesji aplikacji.',
   clearSearch: 'Wyczyść wyszukiwanie',
   announcementSearchLabel: 'Szukaj w ogłoszeniach',
-  announcementSearchPlaceholder: 'Tytuł, autor lub treść ogłoszenia',
+  announcementSearchPlaceholder: 'Tytuł, autor lub treść',
   announcementResults: 'Ogłoszenia ({count})',
   resetFilters: 'Wyczyść filtry',
+  refresh: 'Odśwież',
+  refreshing: 'Odświeżanie…',
+  cachedDataWarning: 'Ten widok nadal korzysta z ostatnio pobranych danych, które mogą być nieaktualne.',
+  announcementsTab: 'Ogłoszenia',
 };
 
 export const dictionaries = { en, pl };
