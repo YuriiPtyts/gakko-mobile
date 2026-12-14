@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { PropsWithChildren } from 'react';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { useGakko } from '../state/GakkoProvider';
 import type { ReadErrorCode } from '../data/ReadOnlyClient';
 import type { Grade, Lesson } from '../data/models';
@@ -16,10 +16,7 @@ export function AcademicFrame({ title, children, refreshing, onRefresh }: PropsW
   const { t } = useI18n();
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
     refreshControl={status === 'ready' ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined}>
-    <View style={styles.pageHeader}>
-      <Text accessibilityRole="header" style={styles.pageTitle}>{title}</Text>
-      {status === 'ready' && <ActionButton secondary label={t(refreshing ? 'refreshing' : 'refresh')} disabled={refreshing} onPress={onRefresh} />}
-    </View>
+    <AcademicHeading title={title} refreshing={refreshing} onRefresh={onRefresh} />
     {status === 'checking' || status === 'signing-out' ? <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.muted}>{t(status === 'signing-out' ? 'signingOut' : 'connecting')}</Text></View>
       : status !== 'ready' ? <View style={styles.panel}>
         <EmptyState title={t(status === 'logout-error' ? 'logoutUnconfirmed' : status === 'error' ? 'connectionFailed' : 'signInTitle')}
@@ -30,11 +27,35 @@ export function AcademicFrame({ title, children, refreshing, onRefresh }: PropsW
   </ScrollView>;
 }
 
-export function Panel({ title, action, onPress, children }: PropsWithChildren<{ title: string; action?: string; onPress?: () => void }>) {
+function AcademicHeading({ title, refreshing, onRefresh }: { title: string; refreshing: boolean; onRefresh: () => void }) {
+  const { status } = useGakko();
+  const { t } = useI18n();
+  return <View style={styles.pageHeader}>
+    <Text accessibilityRole="header" style={styles.pageTitle}>{title}</Text>
+    {status === 'ready' && <ActionButton secondary label={t(refreshing ? 'refreshing' : 'refresh')} disabled={refreshing} onPress={onRefresh} />}
+  </View>;
+}
+
+/** A single virtualized scroller, not a FlatList nested inside AcademicFrame's ScrollView. */
+export function AcademicListFrame<T>({ title, refreshing, onRefresh, data, renderItem, keyExtractor, header, footer, extraData }: {
+  title: string; refreshing: boolean; onRefresh: () => void; data: T[];
+  renderItem: ListRenderItem<T>; keyExtractor: (item: T) => string; header: ReactNode; footer: ReactNode; extraData?: unknown;
+}) {
+  const { status } = useGakko();
+  if (status !== 'ready') return <AcademicFrame title={title} refreshing={refreshing} onRefresh={onRefresh} />;
+  return <FlatList style={styles.screen} contentContainerStyle={[styles.content, { gap: 0 }]} data={data} renderItem={renderItem}
+    keyExtractor={keyExtractor} extraData={extraData} keyboardShouldPersistTaps="handled" initialNumToRender={12} maxToRenderPerBatch={12} windowSize={7}
+    removeClippedSubviews={false} refreshing={refreshing} onRefresh={onRefresh}
+    ListHeaderComponent={<View style={{ gap: 16 }}><AcademicHeading title={title} refreshing={refreshing} onRefresh={onRefresh} />{header}</View>}
+    ListFooterComponent={<View style={{ paddingTop: 16 }}>{footer}</View>} />;
+}
+
+export function Panel({ title, action, onPress, headerAction, children }: PropsWithChildren<{ title: string; action?: string; onPress?: () => void; headerAction?: ReactNode }>) {
   return <View style={styles.panel}>
     <View style={styles.panelHeader}>
       <Text accessibilityRole="header" style={styles.panelTitle}>{title}</Text>
       {action && onPress && <Pressable accessibilityRole="button" onPress={onPress} style={styles.panelAction}><Text style={styles.link}>{action}</Text><Ionicons name="chevron-forward" size={14} color={colors.accent} accessible={false} /></Pressable>}
+      {headerAction}
     </View>
     <View style={styles.panelBody}>{children}</View>
   </View>;
