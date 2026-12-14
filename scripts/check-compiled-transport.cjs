@@ -54,7 +54,7 @@ async function checkPlatform(platform) {
     grades: { path: '/deanery/grades-history', field: 'grades', html: grades },
     announcements: {
       path: '/edux/general-announcements', field: 'announcements',
-      html: '<div class="kt-content"><div class="kt-portlet"><div class="kt-widget--project-1"><a class="kt-widget__title">Example notice</a><span class="kt-widget__desc">Example author</span><div class="kt-widget__text"><p>Example body</p></div></div></div></div>',
+      html: '<div class="kt-content"><div class="kt-portlet"><div class="kt-widget--project-1"><a class="kt-widget__title">Example notice</a><span class="kt-widget__desc">Example author</span><div class="kt-widget__text"><p>Example body</p><a href="https://example.org/info">Example link</a></div></div></div></div>',
     },
   };
   let resource;
@@ -81,6 +81,7 @@ async function checkPlatform(platform) {
       assert.equal(result[fixtures[resource].field].length, 1);
       const row = result[fixtures[resource].field][0];
       assert.equal(row.course || row.title, resource === 'announcements' ? 'Example notice' : 'Example course');
+      if (resource === 'announcements') assert.equal(row.links[0].url, 'https://example.org/info');
       expired = true;
       await assert.rejects(client.read(resource), /SESSION_EXPIRED/);
       expired = false;

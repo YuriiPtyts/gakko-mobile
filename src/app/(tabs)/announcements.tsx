@@ -6,6 +6,7 @@ import { colors, fonts } from '../../theme';
 import { useI18n } from '../../i18n/I18nProvider';
 import { keyedRecords, matchesSearch } from '../../data/listSearch';
 import SearchField from '../../components/SearchField';
+import BrowserLink from '../../components/BrowserLink';
 
 export default function AnnouncementsScreen() {
   const { t, locale } = useI18n();
@@ -25,6 +26,10 @@ export default function AnnouncementsScreen() {
     {filtered.map(({ item, key }) => <Panel key={key} title={item.title}>
       <Text style={[styles.small, { paddingTop: 12 }]}>{item.author}</Text>
       <Text selectable style={local.body} numberOfLines={expanded === key ? undefined : 5}>{item.body}</Text>
+      {expanded === key && item.links.length > 0 && <>
+        <Text style={styles.small}>{t('browserSessionHint')}</Text>
+        {item.links.map(link => <BrowserLink key={link.url} url={link.url} label={link.label} />)}
+      </>}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === key }}
         accessibilityLabel={t('announcementAction', { action: t(expanded === key ? 'collapse' : 'readMore'), title: item.title })}
         style={({ pressed }) => [local.expand, pressed && { backgroundColor: colors.pressed }]}

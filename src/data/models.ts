@@ -4,7 +4,8 @@ export type Grade = {
   course: string; code: string; grade: string; assessment: string;
   hours: string; date: string; lecturer: string; semester: string;
 };
-export type Announcement = { title: string; author: string; body: string };
+export type AnnouncementLink = { label: string; url: string };
+export type Announcement = { title: string; author: string; body: string; links: AnnouncementLink[] };
 export type DashboardData = { kind: 'dashboard'; schedule: Lesson[] };
 export type GradesData = { kind: 'grades'; grades: Grade[] };
 export type AnnouncementsData = { kind: 'announcements'; announcements: Announcement[] };

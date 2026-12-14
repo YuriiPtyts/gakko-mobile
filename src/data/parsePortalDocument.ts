@@ -1,7 +1,8 @@
 import type { Resource, ResourceData } from './models.ts';
+import { safeBrowserUrl } from './browserLinks.ts';
 
 /** Canonical parser. Run npm run generate:parser after changes; never serialize with Function.toString(). */
-export function parsePortalDocument(document: Document, resource: Resource): ResourceData {
+export function parsePortalDocument(document: Document, resource: Resource, origin = 'https://gakko.pjwstk.edu.pl'): ResourceData {
   const text = (element: Element | null | undefined) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ł/g, 'l');
   const panels = Array.from(document.querySelectorAll('.kt-content .kt-portlet'));
@@ -67,7 +68,17 @@ export function parsePortalDocument(document: Document, resource: Resource): Res
         });
         const body = (copy.textContent ?? '').split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
         if (body.length > 100000) throw new Error('RESPONSE_TOO_LARGE');
-        return { title, author: text(card.querySelector('.kt-widget__desc')), body };
+        const links = [];
+        const seen = new Set<string>();
+        for (const anchor of Array.from(card.querySelectorAll('a[href]'))) {
+          if (anchor.closest('script,style,iframe,form')) continue;
+          const url = safeBrowserUrl(anchor.getAttribute('href') ?? '', origin);
+          if (!url || seen.has(url)) continue;
+          seen.add(url);
+          links.push({ label: text(anchor).slice(0, 200) || new URL(url).hostname, url });
+          if (links.length === 20) break;
+        }
+        return { title, author: text(card.querySelector('.kt-widget__desc')), body, links };
       }),
     };
   }

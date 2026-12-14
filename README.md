@@ -16,13 +16,13 @@ For standalone builds, use the existing `eas.json` profiles, your own Expo proje
 
 ## Native screens
 
-- **Dashboard:** today's classes, a preview of grade history, and general EDUx announcement titles.
-- **Plan zajęć:** GAKKO's **today-only** schedule. Full-week timetables are not implemented; that service has a separate login.
-- **Oceny:** grade history with accent-insensitive course/code/lecturer search, semester filters, reset filters and expandable assessment details. No invented GPA or inferred pass/fail status.
-- **Ogłoszenia:** search titles, authors and full announcement text, then expand and select readable text inline. Attachments, actionable links and pagination are not implemented. Both searches work locally, without uploading queries.
+- **Dashboard:** next class with a countdown and the university's location/details, today's classes, a grade preview and general EDUx announcement titles. Start-only times never imply a class end or an ongoing class. Unknown/stale schedules do not produce a guessed next class.
+- **Plan zajęć:** GAKKO's **today-only** schedule plus next-class summary. An explicit link opens the official weekly timetable service outside the app; that service requires a separate login. A native full-week view is not yet implemented.
+- **Oceny:** a virtualized grade list with accent-insensitive course/code/lecturer search, semester filters, reset filters, expandable details and GAKKO/newest/oldest/course sorting. Unknown dates remain visible at the end of date sorts. No invented GPA or inferred pass/fail status.
+- **Ogłoszenia:** search titles, authors and full announcement text, then expand and select readable text inline. Real HTTPS links/attachment URLs in the announcement become explicit browser handoffs with a visible destination host. Native handoffs require confirmation. Unsafe schemes, credential-bearing/auth-action URLs and placeholder links are excluded. No attachment download or credentials are transferred by the app; the browser may need its own sign-in. Pagination is not implemented. Both searches work locally, without uploading queries.
 - **Konto i prywatność:** session status and university sign-out.
 
-**English / Polski:** choose the interface language in **Account & privacy → Language**. The initial language follows the runtime locale (Polish for `pl`, English otherwise). The choice lasts for the current app session; it is not saved across app restarts. Dates use the chosen language and Warsaw time. University records and the official sign-in page are not translated or changed.
+**English / Polski:** choose the interface language in **Account & privacy → Language**. The saved choice takes precedence over the runtime locale (Polish for `pl`, English otherwise). Only `en` or `pl` is stored locally, using Expo SQLite key-value storage on native and localStorage in the web preview. If storage fails, the interface still switches and reports that the choice is session-only. Dates use the chosen language and Warsaw time. University records, passwords and session tokens are never saved in this preference store, translated or changed. SDK 58's Expo Go includes the default SQLite module; custom native configurations require a development build.
 
 Styling follows the inspected GAKKO page: Poppins, pale `#F2F3F8` background, white panels with 4px corners and red accents. Native navigation, legible mobile text, touch targets, pull-to-refresh, search and inline details replace desktop interactions. Small red labels/buttons use a slightly darker red for contrast.
 
@@ -56,7 +56,7 @@ npx expo export --platform ios --platform android
 
 Tests use synthetic documents matching the inspected GAKKO structure, and exercise the real parsing/serialized request path with a controlled HTTP seam. Live read-only checks against the user's signed-in desktop session confirmed parsing for all three routes; no private responses were saved in the repository or GitHub issues.
 
-The parser is compiled from `src/data/parsePortalDocument.ts` into `parserSource.generated.ts` at development time. After editing the canonical parser, run `npm run generate:parser`; `npm test` checks that the generated source is current. Do **not** copy parser code with `Function.toString()`: Hermes may return a `[bytecode]` placeholder instead of executable source. A regression test reproduces this engine behavior through the request interface.
+The parser and its explicit `src/data/browserLinks.ts` URL-policy helper are compiled into `parserSource.generated.ts` at development time. After editing either, run `npm run generate:parser`; `npm test` checks that the generated source is current. No other runtime imports may enter the generated parser. Do **not** copy parser code with `Function.toString()`: Hermes may return a `[bytecode]` placeholder instead of executable source. A regression test reproduces this engine behavior through the request interface.
 
 With Metro running, `npm run test:compiled` checks the actual iOS- and Android-targeted request modules using synthetic HTML for all three resources and session-expiry responses. `npm run test:compiled-ios` checks iOS only. For a different server port, set `METRO_URL` (for example `METRO_URL=http://127.0.0.1:8083 npm run test:compiled`). These checks run in Node/JSDOM, not Hermes or a physical phone, and do not replace device verification. Development error messages include a non-sensitive diagnostic code, never account records, response bodies, cookies or tokens.
 

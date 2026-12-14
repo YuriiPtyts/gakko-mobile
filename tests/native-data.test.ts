@@ -41,7 +41,7 @@ test('announcements become readable native text, without executing embedded mark
     </div></div></div>`);
   t.after(() => dom.window.close());
   assert.deepEqual(parsePortalDocument(dom.window.document, 'announcements'), {
-    kind: 'announcements', announcements: [{ title: 'Example announcement', author: 'Example author', body: 'First paragraph.\n• One item.' }],
+    kind: 'announcements', announcements: [{ title: 'Example announcement', author: 'Example author', body: 'First paragraph.\n• One item.', links: [] }],
   });
 });
 

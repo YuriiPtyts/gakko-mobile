@@ -15,7 +15,7 @@ test('English-keyboard queries match Polish names, codes and combined search ter
 });
 
 test('announcement search includes title, author and expanded body, without altering text', () => {
-  const item: Announcement = { title: 'Ważny termin', author: 'Łukasz', body: 'Dokumenty do środy.' };
+  const item: Announcement = { title: 'Ważny termin', author: 'Łukasz', body: 'Dokumenty do środy.', links: [] };
   const before = JSON.stringify(item);
   assert.equal(matchesSearch('termin srody', item.title, item.author, item.body), true);
   assert.equal(matchesSearch('lukasz', item.title, item.author, item.body), true);
@@ -37,7 +37,7 @@ test('expanded-row identities survive reorder and inserts, and never deduplicate
 });
 
 test('announcement identity cannot move expansion to a different item after refresh', () => {
-  const a: Announcement = { title: 'A', author: 'Example', body: 'First body' };
+  const a: Announcement = { title: 'A', author: 'Example', body: 'First body', links: [] };
   const b: Announcement = { ...a, title: 'B' };
   const old = keyedRecords([a, b]);
   assert.equal(keyedRecords([b, a])[1].key, old[0].key);

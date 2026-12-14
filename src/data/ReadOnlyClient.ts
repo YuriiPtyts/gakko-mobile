@@ -1,6 +1,7 @@
 import { PORTAL_PARSER_SOURCE } from './parserSource.generated.ts';
 import { isPortalUrl } from '../portal/policy.ts';
 import type { DataByResource, Resource, ResourceData } from './models.ts';
+import { safeBrowserUrl } from './browserLinks.ts';
 
 const ROUTES = {
   dashboard: '/dashboard',
@@ -25,7 +26,17 @@ function validatedData(resource: Resource, data: unknown): ResourceData | null {
   const clean = [];
   for (const row of rows) {
     if (!row || typeof row !== 'object' || !keys.every(key => typeof row[key] === 'string' && row[key].length <= 100000)) return null;
-    clean.push(Object.fromEntries(keys.map(key => [key, row[key]])));
+    const record = Object.fromEntries(keys.map(key => [key, row[key]]));
+    if (resource === 'announcements') {
+      if (!Array.isArray(row.links) || row.links.length > 20) return null;
+      const links = [];
+      for (const link of row.links) {
+        if (!link || typeof link.label !== 'string' || !link.label || link.label.length > 200 || typeof link.url !== 'string' || safeBrowserUrl(link.url) !== link.url) return null;
+        links.push({ label: link.label, url: link.url });
+      }
+      record.links = links;
+    }
+    clean.push(record);
   }
   return { kind: resource, [field]: clean } as ResourceData;
 }
@@ -56,7 +67,7 @@ export function readScript(resource: Resource, id: number, channel: string): str
       const document = new DOMParser().parseFromString(html, 'text/html');
       if (document.querySelector('input[type="password"], #loginForm')) { send({ok:false, error:'SESSION_EXPIRED'}); return; }
       const parse = ${PORTAL_PARSER_SOURCE};
-      send({ok:true, data:parse(document, resource)});
+      send({ok:true, data:parse(document, resource, location.origin)});
     } catch (error) {
       const code = error?.message;
       send({ok:false, error:controller.signal.aborted ? 'TIMEOUT' : ['UNSUPPORTED_MARKUP','RESPONSE_TOO_LARGE'].includes(code) ? code : phase === 'parse' ? 'PARSER_ERROR' : 'NETWORK'});

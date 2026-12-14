@@ -23,7 +23,7 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
-The WebView parser is bundled as generated JavaScript source, not a stringified native-runtime function. After editing `src/data/parsePortalDocument.ts`, run `npm run generate:parser`; `npm test` checks that the generated source is current. Do not use `Function.toString()` to transfer code out of Hermes.
+The WebView parser is bundled as generated JavaScript source, not a stringified native-runtime function. After editing `src/data/parsePortalDocument.ts` or its explicitly bundled `src/data/browserLinks.ts` URL-policy helper, run `npm run generate:parser`; `npm test` checks that the generated source is current. Do not use `Function.toString()` to transfer code out of Hermes or add other runtime imports to the parser.
 
 ## Navigation & Routing
 
