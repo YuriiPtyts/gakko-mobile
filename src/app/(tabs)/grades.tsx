@@ -3,8 +3,10 @@ import { ScrollView, Pressable, StyleSheet, Text, TextInput } from 'react-native
 import { AcademicFrame, Panel, LoadState, GradeRow, UpdatedAt } from '../../components/AcademicUI';
 import { useResource } from '../../state/GakkoProvider';
 import { colors, fonts } from '../../theme';
+import { useI18n } from '../../i18n/I18nProvider';
 
 export default function GradesScreen() {
+  const { t, locale } = useI18n();
   const state = useResource('grades');
   const [query, setQuery] = useState('');
   const [semester, setSemester] = useState('');
@@ -14,20 +16,20 @@ export default function GradesScreen() {
   const filtered = rows.map((grade, index) => ({ grade, index })).filter(({ grade }) =>
     (!semester || grade.semester === semester) && `${grade.course} ${grade.code} ${grade.lecturer}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
-  return <AcademicFrame title="Historia ocen" refreshing={state.loading} onRefresh={state.refresh}>
+  return <AcademicFrame title={t('gradeHistory')} refreshing={state.loading} onRefresh={state.refresh}>
     {state.data && <>
-      <TextInput value={query} onChangeText={value => { setQuery(value); setExpanded(null); }} placeholder="Szukaj przedmiotu lub prowadzącego"
-        placeholderTextColor={colors.muted} accessibilityLabel="Szukaj w historii ocen" autoCorrect={false} style={local.search} clearButtonMode="while-editing" />
+      <TextInput value={query} onChangeText={value => { setQuery(value); setExpanded(null); }} placeholder={t('gradeSearchPlaceholder')}
+        placeholderTextColor={colors.muted} accessibilityLabel={t('gradeSearchLabel')} autoCorrect={false} style={local.search} clearButtonMode="while-editing" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={local.filters}>
         {['', ...semesters].map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: semester === value }}
           style={({ pressed }) => [local.filter, semester === value && local.selected, pressed && { backgroundColor: colors.pressed }]}
           onPress={() => { setSemester(value); setExpanded(null); }}>
-          <Text style={[local.filterText, semester === value && { color: colors.accent }]}>{value || 'Wszystkie'}</Text>
+          <Text style={[local.filterText, semester === value && { color: colors.accent }]}>{value || t('allSemesters')}</Text>
         </Pressable>)}
       </ScrollView>
     </>}
-    <Panel title={`Oceny${state.data ? ` (${filtered.length})` : ''}`}>
-      <LoadState {...state} empty={!filtered.length} emptyText={rows.length ? 'Brak wyników dla wybranych filtrów.' : 'Brak ocen w historii.'} retry={state.refresh} />
+    <Panel title={state.data ? t('gradesCount', { count: new Intl.NumberFormat(locale).format(filtered.length) }) : t('grades')}>
+      <LoadState {...state} empty={!filtered.length} emptyText={t(rows.length ? 'noFilterResults' : 'noGrades')} retry={state.refresh} />
       {filtered.map(({ grade, index }, i) => <GradeRow key={index} grade={grade} expanded={expanded === index}
         onPress={() => setExpanded(current => current === index ? null : index)} last={i === filtered.length - 1} />)}
     </Panel>

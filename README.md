@@ -22,6 +22,8 @@ For standalone builds, use the existing `eas.json` profiles, your own Expo proje
 - **Ogłoszenia:** readable plain-text announcements, expandable inline. Attachments, actionable links and pagination are not implemented.
 - **Konto i prywatność:** session status and university sign-out.
 
+**English / Polski:** choose the interface language in **Account & privacy → Language**. The initial language follows the runtime locale (Polish for `pl`, English otherwise). The choice lasts for the current app session; it is not saved across app restarts. Dates use the chosen language and Warsaw time. University records and the official sign-in page are not translated or changed.
+
 Styling follows the inspected GAKKO page: Poppins, pale `#F2F3F8` background, white panels with 4px corners and red accents. Native navigation, legible mobile text, touch targets, pull-to-refresh, search and inline details replace desktop interactions. Small red labels/buttons use a slightly darker red for contrast.
 
 ## Requests and authentication

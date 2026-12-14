@@ -7,10 +7,12 @@ import { IconButton } from '../components/Controls';
 import { colors, fonts } from '../theme';
 import type { UniversitySessionProps } from './types';
 import { logoutScript, readyScript } from './scripts';
+import { useI18n } from '../i18n/I18nProvider';
 
 const SOURCE = { uri: HOME_URL };
 
 export default function UniversitySession({ channel, visible, attempt, mode, scriptSinkRef, onMessage, onState, onClose }: UniversitySessionProps) {
+  const { t } = useI18n();
   const webview = useRef<WebView<object>>(null);
   const currentUrl = useRef(HOME_URL);
   const script = mode === 'logout' ? logoutScript(channel, attempt) : readyScript(channel, attempt);
@@ -35,10 +37,10 @@ export default function UniversitySession({ channel, visible, attempt, mode, scr
       <SafeAreaView style={styles.safe}>
         {visible && <View style={styles.header}>
           <View style={styles.title}>
-            <Text style={styles.heading}>Logowanie PJATK</Text>
-            <Text style={styles.host}>Oficjalna strona uczelni</Text>
+            <Text style={styles.heading}>{t('universitySignIn')}</Text>
+            <Text style={styles.host}>{t('officialUniversityPage')}</Text>
           </View>
-          <IconButton icon="close-outline" label="Zamknij logowanie" onPress={onClose} />
+          <IconButton icon="close-outline" label={t('closeSignIn')} onPress={onClose} />
         </View>}
         <WebView<object> key={attempt} ref={webview} source={SOURCE} style={styles.webview}
           originWhitelist={['*']} sharedCookiesEnabled thirdPartyCookiesEnabled={false}

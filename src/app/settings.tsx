@@ -4,27 +4,36 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '../components/Controls';
 import { useGakko } from '../state/GakkoProvider';
 import { colors, fonts } from '../theme';
+import { useI18n } from '../i18n/I18nProvider';
+import LanguagePicker from '../components/LanguagePicker';
 
 export default function SettingsScreen() {
+  const { t } = useI18n();
   const { status, signIn, signOut } = useGakko();
   const login = () => { router.dismissTo('/'); signIn(); };
   return <SafeAreaView style={local.screen} edges={['bottom', 'left', 'right']}>
     <ScrollView contentContainerStyle={local.content}>
       <View style={local.section}>
-        <Text accessibilityRole="header" style={local.heading}>Konto PJATK</Text>
-        <Text style={local.text}>{status === 'signing-out' ? 'Wylogowywanie…' : status === 'logout-error' ? 'Dane usunięto z aplikacji, ale nie potwierdzono wylogowania z uczelni.' : status === 'ready' ? 'Połączono z GAKKO' : 'Nie zalogowano'}</Text>
-        {Platform.OS !== 'web' && status !== 'signing-out' && (status === 'ready'
-          ? <ActionButton label="Wyloguj z GAKKO" secondary onPress={() => Alert.alert('Wylogować z GAKKO?', 'Dane uczelni zostaną usunięte z pamięci aplikacji.', [
-            { text: 'Anuluj', style: 'cancel' }, { text: 'Wyloguj', style: 'destructive', onPress: signOut },
-          ])} />
-          : <ActionButton label={status === 'logout-error' ? 'Ponów wylogowanie' : 'Zaloguj przez PJATK'} onPress={status === 'logout-error' ? signOut : login} />)}
+        <Text accessibilityRole="header" style={local.heading}>{t('language')}</Text>
+        <LanguagePicker />
+        <Text style={local.text}>{t('languageScope')}</Text>
+        <Text style={local.note}>{t('languageSession')}</Text>
       </View>
       <View style={local.section}>
-        <Text accessibilityRole="header" style={local.heading}>Tylko do odczytu</Text>
-        <Text style={local.text}>Aplikacja pobiera plan na dziś, historię ocen i ogłoszenia. Nie składa podań, nie rozwiązuje testów i nie zmienia danych uczelni.</Text>
+        <Text accessibilityRole="header" style={local.heading}>{t('account')}</Text>
+        <Text style={local.text}>{t(status === 'signing-out' ? 'signingOut' : status === 'logout-error' ? 'logoutFailure' : status === 'ready' ? 'connected' : 'signedOut')}</Text>
+        {Platform.OS !== 'web' && status !== 'signing-out' && (status === 'ready'
+          ? <ActionButton label={t('signOut')} secondary onPress={() => Alert.alert(t('signOutTitle'), t('signOutBody'), [
+            { text: t('cancel'), style: 'cancel' }, { text: t('confirmSignOut'), style: 'destructive', onPress: signOut },
+          ])} />
+          : <ActionButton label={t(status === 'logout-error' ? 'retrySignOut' : 'signIn')} onPress={status === 'logout-error' ? signOut : login} />)}
       </View>
-      <Text style={local.text}>Hasło pozostaje na stronie logowania PJATK. Dane uczelni są przechowywane tylko w pamięci aplikacji; sesją zarządza WebView. Brak analityki.</Text>
-      <Text style={local.note}>Nieoficjalna aplikacja, niezwiązana z PJATK. Expo Go służy wyłącznie do testowania wersji rozwojowej.</Text>
+      <View style={local.section}>
+        <Text accessibilityRole="header" style={local.heading}>{t('readOnly')}</Text>
+        <Text style={local.text}>{t('readOnlyDescription')}</Text>
+      </View>
+      <Text style={local.text}>{t('privacy')}</Text>
+      <Text style={local.note}>{t('unofficial')}</Text>
     </ScrollView>
   </SafeAreaView>;
 }

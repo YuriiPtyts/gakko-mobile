@@ -3,12 +3,14 @@ import { router, Tabs } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { IconButton } from '../../components/Controls';
 import { colors, fonts } from '../../theme';
+import { useI18n } from '../../i18n/I18nProvider';
 
 export default function TabLayout() {
+  const { t } = useI18n();
   return (
     <Tabs screenOptions={{
       headerTitle: () => <View style={styles.brand}><Text style={styles.wordmark}>GAKKO</Text><Text style={styles.university}>PJATK</Text></View>,
-      headerRight: () => <IconButton icon="person-circle-outline" label="Konto i prywatność" onPress={() => router.push('/settings')} />,
+      headerRight: () => <IconButton icon="person-circle-outline" label={t('accountPrivacy')} onPress={() => router.push('/settings')} />,
       headerStyle: { backgroundColor: colors.surface },
       headerShadowVisible: false,
       tabBarActiveTintColor: colors.accent,
@@ -17,10 +19,10 @@ export default function TabLayout() {
       tabBarStyle: { minHeight: 58, borderTopColor: colors.border, backgroundColor: colors.surface },
       tabBarHideOnKeyboard: true,
     }}>
-      <Tabs.Screen name="index" options={{ title: 'Dashboard', tabBarAccessibilityLabel: 'Dashboard', tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'grid' : 'grid-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
-      <Tabs.Screen name="timetable" options={{ title: 'Plan zajęć', tabBarAccessibilityLabel: 'Plan zajęć', tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'calendar' : 'calendar-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
-      <Tabs.Screen name="grades" options={{ title: 'Oceny', tabBarAccessibilityLabel: 'Oceny', tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'school' : 'school-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
-      <Tabs.Screen name="announcements" options={{ title: 'Ogłoszenia', tabBarAccessibilityLabel: 'Ogłoszenia', tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'megaphone' : 'megaphone-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: t('dashboard'), tabBarAccessibilityLabel: t('dashboard'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'grid' : 'grid-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
+      <Tabs.Screen name="timetable" options={{ title: t('timetable'), tabBarAccessibilityLabel: t('timetable'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'calendar' : 'calendar-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
+      <Tabs.Screen name="grades" options={{ title: t('grades'), tabBarAccessibilityLabel: t('grades'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'school' : 'school-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
+      <Tabs.Screen name="announcements" options={{ title: t('announcements'), tabBarAccessibilityLabel: t('announcements'), tabBarIcon: ({ focused, size }) => <Ionicons accessible={false} name={focused ? 'megaphone' : 'megaphone-outline'} color={focused ? colors.accent : colors.muted} size={size} /> }} />
     </Tabs>
   );
 }

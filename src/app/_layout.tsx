@@ -8,10 +8,16 @@ import { ActivityIndicator, View } from 'react-native';
 import { IconButton } from '../components/Controls';
 import { GakkoProvider } from '../state/GakkoProvider';
 import { colors, fonts } from '../theme';
+import { I18nProvider, useI18n } from '../i18n/I18nProvider';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold });
   if (!loaded && !error) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>;
+  return <I18nProvider><ApplicationLayout /></I18nProvider>;
+}
+
+function ApplicationLayout() {
+  const { t } = useI18n();
   return (
     <GakkoProvider>
       <StatusBar style="dark" />
@@ -19,10 +25,10 @@ export default function RootLayout() {
         contentStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
         headerTitleStyle: { fontFamily: fonts.medium },
-        headerRight: () => <IconButton icon="close-outline" label="Zamknij" onPress={() => router.dismissTo('/')} />,
+        headerRight: () => <IconButton icon="close-outline" label={t('close')} onPress={() => router.dismissTo('/')} />,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ title: 'Konto i prywatność', presentation: 'modal', headerBackVisible: false, headerLeft: () => null }} />
+        <Stack.Screen name="settings" options={{ title: t('accountPrivacy'), presentation: 'modal', headerBackVisible: false, headerLeft: () => null }} />
       </Stack>
     </GakkoProvider>
   );

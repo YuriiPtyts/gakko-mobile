@@ -6,19 +6,21 @@ import type { ReadErrorCode } from '../data/ReadOnlyClient';
 import type { Grade, Lesson } from '../data/models';
 import { colors, fonts } from '../theme';
 import { ActionButton, EmptyState } from './Controls';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function AcademicFrame({ title, children, refreshing, onRefresh }: PropsWithChildren<{
   title: string; refreshing: boolean; onRefresh: () => void;
 }>) {
   const { status, signIn, signOut } = useGakko();
+  const { t } = useI18n();
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}
     refreshControl={status === 'ready' ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined}>
     <Text accessibilityRole="header" style={styles.pageTitle}>{title}</Text>
-    {status === 'checking' || status === 'signing-out' ? <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.muted}>{status === 'signing-out' ? 'Wylogowywanie z GAKKO…' : 'Łączenie z GAKKO…'}</Text></View>
+    {status === 'checking' || status === 'signing-out' ? <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.muted}>{t(status === 'signing-out' ? 'signingOut' : 'connecting')}</Text></View>
       : status !== 'ready' ? <View style={styles.panel}>
-        <EmptyState title={status === 'logout-error' ? 'Wylogowanie niepotwierdzone' : status === 'error' ? 'Nie udało się połączyć' : 'Zaloguj się do GAKKO'}
-          description={status === 'logout-error' ? 'Dane usunięto z aplikacji, ale sesja uczelni może być nadal aktywna. Spróbuj ponownie po odzyskaniu połączenia.' : Platform.OS === 'web' ? 'Podgląd interfejsu. Logowanie i dane z uczelni działają w aplikacji iOS lub Android.' : 'Użyj konta PJATK, aby zobaczyć plan zajęć, oceny i ogłoszenia.'}>
-          {Platform.OS !== 'web' && <ActionButton label={status === 'logout-error' ? 'Ponów wylogowanie' : 'Zaloguj przez PJATK'} onPress={status === 'logout-error' ? signOut : signIn} />}
+        <EmptyState title={t(status === 'logout-error' ? 'logoutUnconfirmed' : status === 'error' ? 'connectionFailed' : 'signInTitle')}
+          description={t(status === 'logout-error' ? 'logoutWarning' : Platform.OS === 'web' ? 'webPreview' : 'signInHint')}>
+          {Platform.OS !== 'web' && <ActionButton label={t(status === 'logout-error' ? 'retrySignOut' : 'signIn')} onPress={status === 'logout-error' ? signOut : signIn} />}
         </EmptyState>
       </View> : children}
   </ScrollView>;
@@ -37,11 +39,12 @@ export function Panel({ title, action, onPress, children }: PropsWithChildren<{ 
 export function LoadState({ loading, error, empty, emptyText, retry }: {
   loading: boolean; error: ReadErrorCode | null; empty: boolean; emptyText: string; retry: () => void;
 }) {
-  if (loading) return <ActivityIndicator style={styles.inlineLoading} color={colors.accent} accessibilityLabel="Ładowanie danych" />;
+  const { t } = useI18n();
+  if (loading) return <ActivityIndicator style={styles.inlineLoading} color={colors.accent} accessibilityLabel={t('loadingData')} />;
   if (error) return <View style={styles.error}>
-    <Text accessibilityRole="alert" style={styles.muted}>{error === 'UNSUPPORTED_MARKUP' ? 'Strona uczelni zmieniła strukturę. Nie możemy bezpiecznie odczytać danych.' : error === 'PARSER_ERROR' ? 'Nie udało się przetworzyć danych z uczelni.' : error === 'TIMEOUT' ? 'Odczyt danych trwał zbyt długo. Spróbuj ponownie.' : 'Nie udało się odświeżyć danych. Sprawdź połączenie.'}</Text>
-    {__DEV__ && <Text style={styles.small}>Kod diagnostyczny: {error}</Text>}
-    <ActionButton secondary label="Spróbuj ponownie" onPress={retry} />
+    <Text accessibilityRole="alert" style={styles.muted}>{t(error === 'UNSUPPORTED_MARKUP' ? 'markupError' : error === 'PARSER_ERROR' ? 'parserError' : error === 'TIMEOUT' ? 'timeoutError' : 'networkError')}</Text>
+    {__DEV__ && <Text style={styles.small}>{t('diagnosticCode', { code: error })}</Text>}
+    <ActionButton secondary label={t('retry')} onPress={retry} />
   </View>;
   if (empty) return <Text style={styles.empty}>{emptyText}</Text>;
   return null;
@@ -55,23 +58,25 @@ export function LessonRow({ lesson, last = false }: { lesson: Lesson; last?: boo
 }
 
 export function GradeRow({ grade, expanded = false, onPress, last = false }: { grade: Grade; expanded?: boolean; onPress?: () => void; last?: boolean }) {
+  const { t } = useI18n();
   const content = <>
     <View style={styles.gradeHeading}>
       <View style={styles.lessonText}><Text style={styles.rowTitle}>{grade.course}</Text><Text style={styles.muted}>{[grade.code, grade.assessment].filter(Boolean).join(' · ')}</Text></View>
-      <Text accessibilityLabel={`Ocena ${grade.grade}`} style={styles.grade}>{grade.grade || '—'}</Text>
+      <Text accessibilityLabel={t('gradeValue', { grade: grade.grade })} style={styles.grade}>{grade.grade || '—'}</Text>
       {onPress && <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} accessible={false} />}
     </View>
     <Text style={styles.small}>{[grade.semester, grade.date].filter(Boolean).join(' · ')}</Text>
-    {expanded && <View style={styles.gradeDetails}><Text style={styles.muted}>Prowadzący: {grade.lecturer || '—'}</Text><Text style={styles.muted}>Liczba godzin: {grade.hours || '—'}</Text></View>}
+    {expanded && <View style={styles.gradeDetails}><Text style={styles.muted}>{t('lecturerValue', { value: grade.lecturer || '—' })}</Text><Text style={styles.muted}>{t('hoursValue', { value: grade.hours || '—' })}</Text></View>}
   </>;
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${grade.course}, ocena ${grade.grade}`} onPress={onPress}
+    ? <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={t('gradeRowLabel', { course: grade.course, grade: grade.grade })} onPress={onPress}
       style={({ pressed }) => [styles.gradeRow, !last && styles.divider, pressed && { backgroundColor: colors.pressed }]}>{content}</Pressable>
     : <View style={[styles.gradeRow, !last && styles.divider]}>{content}</View>;
 }
 
 export function UpdatedAt({ time }: { time: number | null }) {
-  return time ? <Text style={styles.updated}>Odświeżono {new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }).format(time)}</Text> : null;
+  const { t, locale } = useI18n();
+  return time ? <Text style={styles.updated}>{t('updatedAt', { time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }).format(time) })}</Text> : null;
 }
 
 export const styles = StyleSheet.create({
