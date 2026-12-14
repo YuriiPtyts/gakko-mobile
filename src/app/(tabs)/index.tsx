@@ -4,17 +4,21 @@ import { AcademicFrame, Panel, LoadState, LessonRow, GradeRow, UpdatedAt, styles
 import { useResource } from '../../state/GakkoProvider';
 import { scheduleDate } from '../../data/scheduleDate';
 import { useI18n } from '../../i18n/I18nProvider';
+import NextClass from '../../components/NextClass';
+import { useClock } from '../../state/useClock';
 
 export default function DashboardScreen() {
   const { t, locale } = useI18n();
+  const now = useClock();
   const dashboard = useResource('dashboard');
   const grades = useResource('grades');
   const announcements = useResource('announcements');
   const refresh = () => { void dashboard.refresh(); void grades.refresh(); void announcements.refresh(); };
-  const date = scheduleDate(dashboard.updatedAt, undefined, locale);
+  const date = scheduleDate(dashboard.updatedAt, now, locale);
   const recent = grades.data?.grades.slice(0, 3) ?? [];
 
   return <AcademicFrame title={t('dashboard')} refreshing={dashboard.loading || grades.loading || announcements.loading} onRefresh={refresh}>
+    {dashboard.data && !dashboard.error && <NextClass lessons={dashboard.data.schedule} updatedAt={dashboard.updatedAt} now={now} />}
     <Text style={styles.muted}>{date.label}</Text>
     <Panel title={t(date.stale ? 'loadedSchedule' : 'todaysSchedule')} action={t('timetableLink')} onPress={() => router.navigate('/timetable')}>
       <LoadState {...dashboard} empty={!dashboard.data?.schedule.length} emptyText={t('noClasses')} retry={dashboard.refresh} />
