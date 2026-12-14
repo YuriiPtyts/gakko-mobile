@@ -109,3 +109,39 @@ for (const stage of ['request', 'parse'] as const) {
     await assert.rejects(client.read('grades'), error => error instanceof ReadError && error.code === (stage === 'parse' ? 'PARSER_ERROR' : 'NETWORK'));
   });
 }
+
+for (const stage of ['fetch', 'body'] as const) {
+  test(`the request deadline reports TIMEOUT during ${stage}, without leaking error text`, async t => {
+    const dom = new JSDOM('', { url: 'https://gakko.pjwstk.edu.pl/dashboard', runScripts: 'outside-only' });
+    t.after(() => dom.window.close());
+    Object.defineProperty(dom.window, 'AbortController', { value: AbortController });
+    const messages: string[] = [];
+    const timers: number[] = [];
+    Object.defineProperty(dom.window, 'setTimeout', { value: (callback: () => void, delay: number) => {
+      timers.push(delay);
+      queueMicrotask(callback);
+      return 1;
+    } });
+    Object.defineProperty(dom.window, 'fetch', { value: async (_: string, options: RequestInit) => {
+      const waitForAbort = () => new Promise<never>((_, reject) => {
+        const abort = () => reject(new DOMException('private upstream details', 'AbortError'));
+        if (options.signal?.aborted) abort();
+        else options.signal?.addEventListener('abort', abort, { once: true });
+      });
+      if (stage === 'fetch') return waitForAbort();
+      return { ok: true, headers: new Headers(), text: waitForAbort };
+    } });
+    const client = new ReadOnlyClient(script => dom.window.eval(script), 'deadline-test');
+    t.after(() => client.disconnect());
+    Object.defineProperty(dom.window, 'ReactNativeWebView', { value: { postMessage: (raw: string) => {
+      messages.push(raw);
+      client.receive(raw, dom.window.location.href);
+    } } });
+    client.connect();
+    await assert.rejects(client.read('grades'), error => error instanceof ReadError && error.code === 'TIMEOUT');
+    assert.deepEqual(timers, [15000]);
+    assert.equal(messages.length, 1);
+    assert.equal(JSON.parse(messages[0]).error, 'TIMEOUT');
+    assert.doesNotMatch(messages[0], /private upstream details/);
+  });
+}

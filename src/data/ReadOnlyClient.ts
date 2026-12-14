@@ -59,7 +59,7 @@ export function readScript(resource: Resource, id: number, channel: string): str
       send({ok:true, data:parse(document, resource)});
     } catch (error) {
       const code = error?.message;
-      send({ok:false, error:['UNSUPPORTED_MARKUP','RESPONSE_TOO_LARGE'].includes(code) ? code : phase === 'parse' ? 'PARSER_ERROR' : 'NETWORK'});
+      send({ok:false, error:controller.signal.aborted ? 'TIMEOUT' : ['UNSUPPORTED_MARKUP','RESPONSE_TOO_LARGE'].includes(code) ? code : phase === 'parse' ? 'PARSER_ERROR' : 'NETWORK'});
     } finally { clearTimeout(timer); }
   })(); true;`;
 }
@@ -107,7 +107,7 @@ export class ReadOnlyClient {
       const entry = this.pending.get(message.id);
       if (!entry || entry.resource !== message.resource) return false;
       const data = message.ok === true ? validatedData(entry.resource, message.data) : null;
-      const errors: ReadErrorCode[] = ['SESSION_EXPIRED', 'NETWORK', 'PARSER_ERROR', 'UNSUPPORTED_MARKUP', 'HTTP_ERROR', 'RESPONSE_TOO_LARGE'];
+      const errors: ReadErrorCode[] = ['SESSION_EXPIRED', 'NETWORK', 'TIMEOUT', 'PARSER_ERROR', 'UNSUPPORTED_MARKUP', 'HTTP_ERROR', 'RESPONSE_TOO_LARGE'];
       if (message.ok === true && !data) return false;
       if (message.ok !== true && (message.ok !== false || !errors.includes(message.error))) return false;
       clearTimeout(entry.timer);
