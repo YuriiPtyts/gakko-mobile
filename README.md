@@ -49,9 +49,7 @@ University sign-in and explicit sign-out (`/Account/Logout`) are the authenticat
 ## Verification
 
 ```sh
-npm run typecheck
-npm run lint
-npm test
+npm run verify
 npx expo-doctor
 npx expo export --platform ios --platform android
 ```
@@ -60,7 +58,7 @@ Tests use synthetic documents matching the inspected GAKKO structure, and exerci
 
 The parser is compiled from `src/data/parsePortalDocument.ts` into `parserSource.generated.ts` at development time. After editing the canonical parser, run `npm run generate:parser`; `npm test` checks that the generated source is current. Do **not** copy parser code with `Function.toString()`: Hermes may return a `[bytecode]` placeholder instead of executable source. A regression test reproduces this engine behavior through the request interface.
 
-With Metro running, `npm run test:compiled-ios` also checks the actual iOS-targeted JavaScript module and request path using synthetic HTML. It runs in Node/JSDOM, not on an iPhone, and is not a substitute for device verification. Development error messages include a non-sensitive diagnostic code, never account records, response bodies, cookies or tokens.
+With Metro running, `npm run test:compiled` checks the actual iOS- and Android-targeted request modules using synthetic HTML for all three resources and session-expiry responses. `npm run test:compiled-ios` checks iOS only. For a different server port, set `METRO_URL` (for example `METRO_URL=http://127.0.0.1:8083 npm run test:compiled`). These checks run in Node/JSDOM, not Hermes or a physical phone, and do not replace device verification. Development error messages include a non-sensitive diagnostic code, never account records, response bodies, cookies or tokens.
 
 **Not verified:** end-to-end session restoration/sign-in/MFA/sign-out on physical iOS/Android, and native process/background behavior. A successful desktop parser check is not proof of device authentication. Do not share passwords, cookies or authenticated request dumps when reporting a problem.
 

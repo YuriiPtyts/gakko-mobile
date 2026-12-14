@@ -39,7 +39,9 @@
     "generate:parser": "node scripts/generate-parser-source.cjs",
     "pretest": "node scripts/generate-parser-source.cjs --check",
     "prestart": "node scripts/generate-parser-source.cjs",
-    "test:compiled-ios": "node scripts/check-compiled-transport.cjs"
+    "test:compiled-ios": "node scripts/check-compiled-transport.cjs",
+    "test:compiled": "node scripts/check-compiled-transport.cjs --all-platforms",
+    "verify": "npm run typecheck && npm run lint && npm test"
   },
   "private": true
 }
