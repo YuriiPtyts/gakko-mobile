@@ -41,6 +41,16 @@ test('a saved page is parsed without mounting scripts or forms in the live docum
   assert.throws(() => localFile('fees', html, false, doc), /FORMAT/);
 });
 
+test('rendered archive tables reject missing content and redact student and masked columns', t => {
+  const dom = new JSDOM();
+  t.after(() => dom.window.close());
+  const doc = dom.window.document;
+  const table = `<main class="kt-content"><table><thead><tr><th>Student</th><th>Studies</th><th>Year</th><th>Term</th><th>Mode</th><th>Status</th><th>Decision</th></tr></thead><tbody><tr><td>private</td><td>Design</td><td>2026</td><td></td><td></td><td>Open</td><td class="blurred">private</td></tr></tbody></table></main>`;
+  assert.deepEqual(localFile('myApplications', table, false, doc), { kind: 'myApplications', rows: [{ title: 'Design', details: 'Year: 2026\nStatus: Open' }] });
+  assert.throws(() => localFile('appointmentArchive', table, false, doc), /FORMAT/);
+  assert.throws(() => localFile('myApplications', '<main class="kt-content"></main>', false, doc), /FORMAT/);
+});
+
 test('a local calendar derives Monday and rejects mixed weeks and undated empty lists', t => {
   const dom = new JSDOM();
   t.after(() => dom.window.close());

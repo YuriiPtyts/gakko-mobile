@@ -1,9 +1,9 @@
 import { createContext, useContext, useMemo, useRef, useState, type ComponentType, type PropsWithChildren } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton } from '../components/Controls';
 import UniversityLogin from '../components/UniversityLogin.web';
-import { isJson, localFile, type Source } from '../data/localFile';
+import { isJson, localFile, type Source, type SavedPage } from '../data/localFile';
 import { archiveHtml } from '../data/safariArchive';
 import type { DataByResource, Resource } from '../data/models';
 import type { Reader } from '../data/serviceReads';
@@ -87,6 +87,21 @@ export function withSource(resource: Resource, title: MessageKey, Screen: Compon
 }
 export function ServiceSource({ reader, title, children }: PropsWithChildren<{ reader: Reader; title: string }>) {
   return <FileView source={reader} title={title}>{children}</FileView>;
+}
+export function SavedSource(props: { source: SavedPage; title: string }) {
+  return <FileView {...props}><SavedRows {...props} /></FileView>;
+}
+function SavedRows({ source, title }: { source: SavedPage; title: string }) {
+  const { t } = useI18n();
+  const data = useContext(Context)?.data;
+  if (data?.kind !== source || !('rows' in data)) return null;
+  return <FlatList style={{ backgroundColor: colors.background }} contentContainerStyle={{ maxWidth: 720, width: '100%', alignSelf: 'center', padding: 16, gap: 12 }}
+    ListHeaderComponent={<Text accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: 18, color: colors.text }}>{title}</Text>}
+    ListEmptyComponent={<Text style={label}>{t('noEntries')}</Text>} data={data.rows} keyExtractor={(_, index) => String(index)}
+    renderItem={({ item }) => <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 16, gap: 8 }}>
+      <Text selectable style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.text }}>{item.title}</Text>
+      <Text selectable style={label}>{item.details}</Text>
+    </View>} />;
 }
 export function useGakko() {
   const snapshot = useContext(Context);

@@ -2,10 +2,11 @@ import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import type { MessageKey } from '../i18n/messages.ts';
 import type { Reader } from './serviceReads.ts';
+import type { SavedPage } from './localFile.ts';
 
 export type Destination = { label: MessageKey } & (
   { route: '/' | '/timetable' | '/grades' | '/announcements' } | { reader: Reader } |
-  { unavailable: 'noReader' | 'separateAccess' } | { document: 'rules' | 'guide' | 'card' }
+  { unavailable: 'noReader' | 'separateAccess' } | { document: 'rules' | 'guide' | 'card' } | { saved: SavedPage }
 );
 type Service = { id: string; title: MessageKey; group: 'home' | 'learning' | 'student' | 'remaining'; icon: ComponentProps<typeof Ionicons>['name']; destinations: Destination[] };
 const read = (reader: Reader & MessageKey): Destination => ({ reader, label: reader });
@@ -35,3 +36,12 @@ export const services: Service[] = [
   { id: 'suggester', title: 'suggester', group: 'remaining', icon: 'bulb-outline', destinations: [unavailable('suggester')] },
   { id: 'recruitment', title: 'recruitment', group: 'remaining', icon: 'person-add-outline', destinations: [unavailable('recruitment', true)] },
 ];
+
+// Rendered tables are available in browser exports, not through the native GET transport.
+const saved = (page: SavedPage): Destination => ({ label: page, saved: page });
+export const webServices = services.map(service => {
+  if (service.id === 'mobility') return { ...service, destinations: [saved('exchangeCalls'), saved('myApplications')] };
+  if (service.id === 'appointments') return { ...service, destinations: service.destinations.map(d => d.label === 'archive' ? saved('appointmentArchive') : d) };
+  if (service.id === 'deanery') return { ...service, destinations: service.destinations.flatMap(d => d.label === 'studentCard' ? [d, saved('cardRequirements')] : [d]) };
+  return service;
+});

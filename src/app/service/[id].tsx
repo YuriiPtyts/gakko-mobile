@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { IconButton } from '../../components/Controls';
@@ -7,14 +7,14 @@ import CampusGuide from '../../components/CampusGuide';
 import { colors } from '../../theme';
 import { styles } from '../../components/AcademicUI';
 import ServiceReader from '../../components/ServiceReader';
-import { services } from '../../data/services';
-import { ServiceSource } from '../../state/GakkoProvider';
+import { services, webServices } from '../../data/services';
+import { SavedSource, ServiceSource } from '../../state/GakkoProvider';
 import rules from '../../data/regulations.json';
 import { useI18n } from '../../i18n/I18nProvider';
 
 export default function ServiceScreen() {
   const { id, section } = useLocalSearchParams<{ id: string; section?: string }>();
-  const service = services.find(entry => entry.id === id);
+  const service = (Platform.OS === 'web' ? webServices : services).find(entry => entry.id === id);
   const { t, language } = useI18n();
   const label = section === 'profileName' ? 'personalData' : section === 'invoiceParties' ? 'invoice' : section;
   const active = service?.destinations.length === 1 ? service.destinations[0] : service?.destinations.find(d => d.label === label);
@@ -27,7 +27,8 @@ export default function ServiceScreen() {
       <IconButton icon="chevron-back" label={t(section && service ? service.title : 'services')} onPress={back} />
       <Text accessibilityRole="header" style={[styles.pageTitle, { flex: 1, textAlign: 'center' }]}>{t(service?.title ?? 'services')}</Text>
     </View>
-    {active && 'reader' in active ? <ServiceSource key={`${active.reader}-${language}`} reader={active.reader} title={t(active.label)}><ServiceReader reader={active.reader} title={t(active.label)} /></ServiceSource> :
+    {active && 'saved' in active ? <SavedSource key={active.saved} source={active.saved} title={t(active.label)} /> :
+      active && 'reader' in active ? <ServiceSource key={`${active.reader}-${language}`} reader={active.reader} title={t(active.label)}><ServiceReader reader={active.reader} title={t(active.label)} /></ServiceSource> :
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         {active && 'document' in active ? active.document !== 'rules' ? <CampusGuide card={active.document === 'card'} /> : <>
           <Text style={styles.small}>{t('ruleSource')}</Text>

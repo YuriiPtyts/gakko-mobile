@@ -1,11 +1,12 @@
 import { parse } from '@plist/binary.parse';
 import { HOME_URL, isPortalUrl } from '../portal/policy.ts';
-import { isJson, type Source } from './localFile.ts';
+import { isJson, savedPaths, type Source } from './localFile.ts';
 import { servicePaths } from './serviceReads.ts';
 
 const pages = {
   dashboard: '/dashboard', grades: '/deanery/grades-history', announcements: '/edux/general-announcements',
   ...servicePaths,
+  ...savedPaths,
 };
 
 /** Use an official page as the sign-in entry point. Never send the user to raw API URLs. */

@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import SearchField from '../../components/SearchField';
 import { styles } from '../../components/AcademicUI';
-import { services } from '../../data/services';
+import { services as nativeServices, webServices } from '../../data/services';
 import { matchesSearch } from '../../data/listSearch';
 import { translate } from '../../i18n/messages';
 import { useI18n } from '../../i18n/I18nProvider';
 import { colors, fonts } from '../../theme';
 
 export default function ServicesScreen() {
+  const services = Platform.OS === 'web' ? webServices : nativeServices;
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const filtered = services.filter(service => [service.title, ...service.destinations.map(d => d.label)].some(label => matchesSearch(query, translate('en', label), translate('pl', label))));
