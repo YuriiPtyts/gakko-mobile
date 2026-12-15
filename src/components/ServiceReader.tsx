@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { matchesSearch } from '../data/listSearch';
+import { ReadError, type ReadErrorCode } from '../data/ReadOnlyClient';
+import type { Reader, ServiceRow } from '../data/serviceReads';
+import { useI18n } from '../i18n/I18nProvider';
+import { useGakko } from '../state/GakkoProvider';
+import { AcademicFrame, AcademicListFrame, LoadState, styles, UpdatedAt } from './AcademicUI';
+import SearchField from './SearchField';
+
+type Props = { reader: Reader; title: string };
+
+export default function ServiceReader(props: Props) {
+  const { status } = useGakko();
+  // Unmount the records and search text whenever the session is lost.
+  return status === 'ready' ? <Records {...props} /> : <AcademicFrame title={props.title} refreshing={false} onRefresh={() => {}} />;
+}
+
+function Records({ reader, title }: Props) {
+  const { readService } = useGakko();
+  const { t, language } = useI18n();
+  const [query, setQuery] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ rows: ServiceRow[]; time: number | null; error: ReadErrorCode | null } | null>(null);
+  const refresh = () => { setResult(null); setAttempt(n => n + 1); };
+  useEffect(() => {
+    let active = true;
+    readService(reader, language === 'pl').then(data => {
+      if (active) setResult({ rows: data.rows, time: Date.now(), error: null });
+    }, error => {
+      if (active) setResult({ rows: [], time: null, error: error instanceof ReadError ? error.code : 'NETWORK' });
+    });
+    return () => { active = false; };
+  }, [attempt, language, readService, reader]);
+  const rows = result?.rows ?? [];
+  const filtered = rows.filter(row => matchesSearch(query, row.title, row.details));
+  return <AcademicListFrame title={title} refreshing={!result} onRefresh={refresh} data={filtered} keyExtractor={(_, index) => String(index)}
+    header={<>
+      {(rows.length > 4 || !!query) && <SearchField value={query} onChange={setQuery} label={t('searchRecords')} placeholder={t('searchRecords')} />}
+      <LoadState loading={!result} error={result?.error ?? null} empty={!filtered.length} emptyText={t(rows.length ? 'noFilterResults' : 'noEntries')} retry={refresh} />
+    </>}
+    renderItem={({ item }) => <View style={[styles.panel, styles.gradeRow, { paddingHorizontal: 16, marginTop: 8 }]}>
+      <Text selectable style={styles.rowTitle}>{item.title}</Text>
+      {!!item.details && <Text selectable style={styles.muted}>{item.details}</Text>}
+    </View>} footer={<UpdatedAt time={result?.time ?? null} />} />;
+}

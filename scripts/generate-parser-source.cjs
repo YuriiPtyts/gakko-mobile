@@ -18,9 +18,12 @@ if (!parser.startsWith('function parsePortalDocument(') || /^\s*(import|export)\
 const source = `(function () {\n${links}\n${parser}\nreturn parsePortalDocument;\n})()`;
 const weekly = ts.transpileModule(fs.readFileSync(path.join(root, 'src/data/parseWeeklyTimetable.ts'), 'utf8'), options).outputText.trim().replace(/^export function parseWeeklyTimetable/m, 'function parseWeeklyTimetable');
 if (!weekly.startsWith('function parseWeeklyTimetable(') || /^\s*(import|export)\s/m.test(weekly)) throw new Error('The weekly parser must remain self-contained.');
-const generated = '// Generated from parsePortalDocument.ts and browserLinks.ts. Do not edit by hand.\n'
+const service = ts.transpileModule(fs.readFileSync(path.join(root, 'src/data/parseService.ts'), 'utf8'), options).outputText.trim().replace(/^export function parseService/m, 'function parseService');
+if (!service.startsWith('function parseService(') || /^\s*(import|export)\s/m.test(service)) throw new Error('The service parser must remain self-contained.');
+const generated = '// Generated parsers. Do not edit by hand.\n'
   + '// Explicit source survives Hermes bytecode compilation; Function.toString() does not.\n'
   + `export const PORTAL_PARSER_SOURCE = ${JSON.stringify(source)};\n`
+  + `export const SERVICE_PARSER_SOURCE = ${JSON.stringify(service)};\n`
   + `export const WEEKLY_PARSER_SOURCE = ${JSON.stringify(weekly)};\n`;
 
 if (process.argv.includes('--check')) {

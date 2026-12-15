@@ -1,4 +1,4 @@
-import type { Resource, ResourceData } from './models.ts';
+import type { DashboardData, Feed, Resource, ResourceData } from './models.ts';
 import { safeBrowserUrl } from './browserLinks.ts';
 
 /** Canonical parser. Run npm run generate:parser after changes; never serialize with Function.toString(). */
@@ -8,13 +8,44 @@ export function parsePortalDocument(document: Document, resource: Resource, orig
   const panels = Array.from(document.querySelectorAll('.kt-content .kt-portlet'));
 
   if (resource === 'dashboard') {
-    const panel = panels.find(p => /plan zajec na dzis|today.*schedule|today.*timetable/i.test(normalize(text(p.querySelector('h3')))));
+    const find = (pattern: RegExp) => panels.find(p => pattern.test(normalize(text(p.querySelector('h3')))));
+    const panel = find(/plan zajec na dzis|today.*schedule|today.*timetable|schedule for today/);
     if (!panel) throw new Error('UNSUPPORTED_MARKUP');
     const items = Array.from(panel.querySelectorAll('.kt-widget4__item'));
     const emptyMessage = normalize(text(panel.querySelector('.alert:not(.alert-danger) .alert-text')));
-    if (!items.length && !/brak zajec|nie masz.*zajec|no classes|^plan zajec na dzis jest pusty[.!]?$/.test(emptyMessage)) throw new Error('UNSUPPORTED_MARKUP');
+    if (!items.length && !/brak zajec|nie masz.*zajec|no classes|^(plan zajec na dzis jest pusty|schedule for today is empty)[.!]?$/.test(emptyMessage)) throw new Error('UNSUPPORTED_MARKUP');
+    const deadlines = new Map<string, string>();
+    for (const script of Array.from(document.scripts)) {
+      for (const match of (script.textContent ?? '').matchAll(/countdownTimer\(\s*new Date\(['"](\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)['"]\),\s*['"]((?:test|task)_timer_\d+)['"]/g)) {
+        deadlines.set(match[2], match[1]);
+      }
+    }
+    const feeds: NonNullable<DashboardData['feeds']> = {};
+    function feed(key: Feed, root: Element | null | undefined, empty: RegExp) {
+      if (!root) return;
+      const rows = Array.from(root.querySelectorAll('.kt-notification__item, .kt-widget4__item')).filter(e => !e.closest('.modal, form'));
+      if (!rows.length && !empty.test(normalize(text(root.querySelector('.alert:not(.alert-danger) .alert-text'))))) return;
+      const result = [];
+      for (const row of rows) {
+        const title = text(row.querySelector('.kt-notification__item-title, .kt-widget4__title'));
+        if (!title) return;
+        const info = row.querySelector('.kt-notification__item-time, .kt-widget4__text')?.cloneNode(true) as Element | undefined;
+        info?.querySelectorAll('script,style,form,js-partial,br').forEach(e => e.replaceWith(' '));
+        const details = [text(info), text(row.querySelector('.kt-widget4__number'))].filter(Boolean).join(' · ');
+        const due = deadlines.get(row.querySelector('[id^="test_timer_"],[id^="task_timer_"]')?.id ?? '') ?? '';
+        result.push({ title, details, due });
+      }
+      feeds[key] = result;
+    }
+    feed('marks', find(/najnowsze oceny|latest marks|latest grades/), /^(nie wystawiono zadnych ocen|no marks yet|no grades yet)[.!]?$/);
+    feed('tasks', find(/zadania do zrobienia|tasks to do/), /^(brak zadan do zrobienia|no tasks to do)[.!]?$/);
+    feed('tests', find(/testy do zrobienia|tests to do/), /^(brak testow do zrobienia|no tests to do)[.!]?$/);
+    feed('offers', document.querySelector('#career-office-tab-1'), /brak ofert|no job offers/);
+    feed('news', document.querySelector('#career-office-tab-2'), /brak aktualnosci|no news/);
+    feed('notices', find(/ogloszenia ogolne edux|edux.*announcements|announcements.*edux/), /brak ogloszen|no announcements/);
     return {
       kind: 'dashboard',
+      ...(Object.keys(feeds).length ? { feeds } : {}),
       schedule: items.map(item => {
         const course = text(item.querySelector('.kt-widget4__title'));
         const time = text(item.querySelector('.kt-widget4__number'));

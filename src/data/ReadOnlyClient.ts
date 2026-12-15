@@ -1,11 +1,16 @@
-import { PORTAL_PARSER_SOURCE, WEEKLY_PARSER_SOURCE } from './parserSource.generated.ts';
+import { PORTAL_PARSER_SOURCE, SERVICE_PARSER_SOURCE, WEEKLY_PARSER_SOURCE } from './parserSource.generated.ts';
+import { servicePaths, type Reader, type ServiceData } from './serviceReads.ts';
 import { isPortalUrl } from '../portal/policy.ts';
-import type { DataByResource, Resource, ResourceData } from './models.ts';
+import type { DashboardData, DataByResource, Resource, ResourceData } from './models.ts';
 import { safeBrowserUrl } from './browserLinks.ts';
 import { isWeekStart } from './weekDates.ts';
 import { parseWeeklyTimetable } from './parseWeeklyTimetable.ts';
 
+type Operation = Resource | Reader;
+type Payload = ResourceData | ServiceData;
+type Responses = DataByResource & Record<Reader, ServiceData>;
 const ROUTES = {
+  ...servicePaths,
   dashboard: '/dashboard',
   grades: '/deanery/grades-history',
   announcements: '/edux/general-announcements',
@@ -18,8 +23,17 @@ export class ReadError extends Error {
   constructor(code: ReadErrorCode) { super(code); this.code = code; }
 }
 
-function validatedData(resource: Resource, data: unknown, weekStart?: string): ResourceData | null {
+function validatedData(resource: Operation, data: unknown, weekStart?: string): Payload | null {
   if (!data || typeof data !== 'object' || !('kind' in data) || data.kind !== resource) return null;
+  if (Object.hasOwn(servicePaths, resource)) {
+    if (!('rows' in data) || !Array.isArray(data.rows) || data.rows.length > 2000) return null;
+    const rows = [];
+    for (const row of data.rows) {
+      if (!row || typeof row.title !== 'string' || !row.title || row.title.length > 2000 || typeof row.details !== 'string' || row.details.length > 50000) return null;
+      rows.push({ title: row.title, details: row.details });
+    }
+    return { kind: resource as Reader, rows };
+  }
   if (resource === 'week') {
     const record = data as Record<string, unknown>;
     if (!isWeekStart(weekStart) || record.weekStart !== weekStart || !Array.isArray(record.lessons) || record.lessons.length > 1000) return null;
@@ -50,10 +64,25 @@ function validatedData(resource: Resource, data: unknown, weekStart?: string): R
     }
     clean.push(record);
   }
+  if (resource === 'dashboard' && 'feeds' in data) {
+    if (!data.feeds || typeof data.feeds !== 'object' || Array.isArray(data.feeds)) return null;
+    const feeds: NonNullable<DashboardData['feeds']> = {};
+    for (const key of ['marks', 'tests', 'tasks', 'offers', 'news', 'notices'] as const) {
+      if (!Object.hasOwn(data.feeds, key)) continue;
+      const items = (data.feeds as Record<string, unknown>)[key];
+      if (!Array.isArray(items) || items.length > 2000) return null;
+      feeds[key] = [];
+      for (const item of items) {
+        if (!item || typeof item.title !== 'string' || !item.title || item.title.length > 5000 || typeof item.details !== 'string' || item.details.length > 10000 || typeof item.due !== 'string' || !/^(?:\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)?$/.test(item.due)) return null;
+        feeds[key].push({ title: item.title, details: item.details, due: item.due });
+      }
+    }
+    return { kind: 'dashboard', schedule: clean as DashboardData['schedule'], feeds };
+  }
   return { kind: resource, [field]: clean } as ResourceData;
 }
 
-export function readScript(resource: Resource, id: number, channel: string, weekStart?: string): string {
+export function readScript(resource: Operation, id: number, channel: string, weekStart?: string, polish = false): string {
   if (!Object.hasOwn(ROUTES, resource)) throw new ReadError('UNSUPPORTED_MARKUP');
   if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) throw new ReadError('UNSUPPORTED_MARKUP');
   const path = resource === 'week' ? `${ROUTES.week}?weekStartDate=${weekStart}` : ROUTES[resource];
@@ -67,17 +96,39 @@ export function readScript(resource: Resource, id: number, channel: string, week
     const timer = setTimeout(() => controller.abort(), 15000);
     let phase = 'request';
     try {
-      const response = await fetch(${JSON.stringify(path)}, {
+      const get = async path => {
+      const response = await fetch(path, {
         method:'GET', credentials:'same-origin', redirect:'manual', cache:'no-store', signal:controller.signal
       });
       if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
-        send({ok:false, error:'SESSION_EXPIRED'}); return;
+        throw new Error('SESSION_EXPIRED');
       }
-      if (!response.ok) { send({ok:false, error:'HTTP_ERROR'}); return; }
-      if (Number(response.headers.get('content-length')) > 2000000) { send({ok:false, error:'RESPONSE_TOO_LARGE'}); return; }
+      if (!response.ok) throw new Error('HTTP_ERROR');
+      if (Number(response.headers.get('content-length')) > 2000000) throw new Error('RESPONSE_TOO_LARGE');
       const html = await response.text();
-      if (html.length > 2000000) { send({ok:false, error:'RESPONSE_TOO_LARGE'}); return; }
+      if (html.length > 2000000) throw new Error('RESPONSE_TOO_LARGE');
+      return html;
+      };
+      let html = await get(${JSON.stringify(path)});
       phase = 'parse';
+      ${Object.hasOwn(servicePaths, resource) ? `
+      if (${path.startsWith('/apiv2/')} && /^\\s*</.test(html)) throw new Error('SESSION_EXPIRED');
+      if (resource === 'resultsReport') {
+        const registrations = JSON.parse(html);
+        if (!Array.isArray(registrations) || registrations.length > 10) throw new Error('UNSUPPORTED_MARKUP');
+        const reports = [];
+        for (const registration of registrations) {
+          const key = registration.semesterRegistrationId;
+          if (!Number.isSafeInteger(key) || key < 1) throw new Error('UNSUPPORTED_MARKUP');
+          phase = 'request';
+          const report = await get('/apiv2/api/deanery/oy/report?semesterRegistrationId=' + key);
+          phase = 'parse';
+          reports.push({semester: registration.semesterName, report:JSON.parse(report)});
+        }
+        html = JSON.stringify(reports);
+      }
+      const parseService = ${SERVICE_PARSER_SOURCE};
+      send({ok:true, data:parseService(resource, html, ${polish === true}, source => new DOMParser().parseFromString(source, 'text/html'))}); return;` : ''}
       if (resource === 'week') {
         if (/^\\s*</.test(html)) { send({ok:false, error:'SESSION_EXPIRED'}); return; }
         const parseWeek = ${WEEKLY_PARSER_SOURCE};
@@ -89,15 +140,15 @@ export function readScript(resource: Resource, id: number, channel: string, week
       send({ok:true, data:parse(document, resource, location.origin)});
     } catch (error) {
       const code = error?.message;
-      send({ok:false, error:controller.signal.aborted ? 'TIMEOUT' : ['UNSUPPORTED_MARKUP','RESPONSE_TOO_LARGE'].includes(code) ? code : phase === 'parse' ? 'PARSER_ERROR' : 'NETWORK'});
+      send({ok:false, error:controller.signal.aborted ? 'TIMEOUT' : ['UNSUPPORTED_MARKUP','RESPONSE_TOO_LARGE','HTTP_ERROR','SESSION_EXPIRED'].includes(code) ? code : phase === 'parse' ? 'PARSER_ERROR' : 'NETWORK'});
     } finally { clearTimeout(timer); }
   })(); true;`;
 }
 
 type Pending = {
-  resource: Resource;
+  resource: Operation;
   weekStart?: string;
-  resolve: (value: ResourceData) => void;
+  resolve: (value: Payload) => void;
   reject: (error: ReadError) => void;
   timer: ReturnType<typeof setTimeout>;
 };
@@ -118,17 +169,17 @@ export class ReadOnlyClient {
     this.pending.clear();
   }
 
-  read<R extends Resource>(resource: R, weekStart?: string): Promise<DataByResource[R]> {
+  read<R extends Operation>(resource: R, weekStart?: string, polish = false): Promise<Responses[R]> {
     if (!this.connected) return Promise.reject(new ReadError('AUTH_REQUIRED'));
     if (!Object.hasOwn(ROUTES, resource)) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
     if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
-    return new Promise<ResourceData>((resolve, reject) => {
+    return new Promise<Payload>((resolve, reject) => {
       const id = ++this.sequence;
       const timer = setTimeout(() => { this.pending.delete(id); reject(new ReadError('TIMEOUT')); }, 20000);
       this.pending.set(id, { resource, weekStart, resolve, reject, timer });
-      try { this.send(readScript(resource, id, this.channel, weekStart)); }
+      try { this.send(readScript(resource, id, this.channel, weekStart, polish)); }
       catch { clearTimeout(timer); this.pending.delete(id); reject(new ReadError('NETWORK')); }
-    }) as Promise<DataByResource[R]>;
+    }) as Promise<Responses[R]>;
   }
 
   receive(raw: string, url: string): boolean {

@@ -13,7 +13,10 @@ A university-issued identity used to sign into GAKKO and other PJATK services. I
 _Avoid_: Expo account
 
 **Plan na dziś**:
-The current-day class schedule displayed on the GAKKO dashboard. The native weekly calendar instead reads GAKKO's own **My classes / Attendance → Calendar** JSON GET operation, using the same university session. PJATK's older separate timetable service remains available through Services.
+The current-day class schedule displayed on the GAKKO dashboard. The native weekly calendar instead reads GAKKO's own **My classes / Attendance → Calendar** JSON GET operation, using the same university session.
+
+**Najnowsze oceny / Latest marks**:
+The independent marks panel returned by `/dashboard`, not a subset of deanery grade history. A confirmed empty panel means no dashboard marks are available.
 
 **Historia ocen**:
 The assessment records listed in GAKKO’s deanery grade history, including course, grade, assessment type, lecturer, date and semester. These records are distinct from scores inside individual EDUx courses.

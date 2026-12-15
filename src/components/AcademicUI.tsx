@@ -39,7 +39,7 @@ function AcademicHeading({ title, refreshing, onRefresh }: { title: string; refr
 /** A single virtualized scroller, not a FlatList nested inside AcademicFrame's ScrollView. */
 export function AcademicListFrame<T>({ title, refreshing, onRefresh, data, renderItem, keyExtractor, header, footer, extraData }: {
   title: string; refreshing: boolean; onRefresh: () => void; data: T[];
-  renderItem: ListRenderItem<T>; keyExtractor: (item: T) => string; header: ReactNode; footer: ReactNode; extraData?: unknown;
+  renderItem: ListRenderItem<T>; keyExtractor: (item: T, index: number) => string; header: ReactNode; footer: ReactNode; extraData?: unknown;
 }) {
   const { status } = useGakko();
   if (status !== 'ready') return <AcademicFrame title={title} refreshing={refreshing} onRefresh={onRefresh} />;

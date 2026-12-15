@@ -13,7 +13,7 @@ import { colors, fonts } from '../../theme';
 export default function ServicesScreen() {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
-  const filtered = services.filter(service => matchesSearch(query, translate('en', service.title), translate('pl', service.title)));
+  const filtered = services.filter(service => [service.title, ...service.destinations.map(d => d.label)].some(label => matchesSearch(query, translate('en', label), translate('pl', label))));
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Text accessibilityRole="header" style={styles.pageTitle}>{t('services')}</Text>
     <SearchField value={query} onChange={setQuery} label={t('searchServices')} placeholder={t('searchServices')} />
@@ -32,6 +32,7 @@ export default function ServicesScreen() {
           }}>
           <Ionicons name={service.icon} color={colors.muted} size={22} accessible={false} aria-hidden />
           <Text style={local.label}>{t(service.title)}</Text>
+          {service.destinations.every(d => 'unavailable' in d) && <Text style={styles.small}>{t('unavailable')}</Text>}
           <Ionicons name="chevron-forward" color={colors.muted} size={16} accessible={false} aria-hidden />
         </Pressable>)}</View>
       </View>;

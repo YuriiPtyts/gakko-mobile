@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState, Platform } from 'react-native';
 import { ReadError, ReadOnlyClient, type ReadErrorCode } from '../data/ReadOnlyClient';
 import type { DataByResource, Resource } from '../data/models';
+import type { Reader, ServiceData } from '../data/serviceReads';
 import { isPortalUrl } from '../portal/policy';
 import UniversitySession from '../session/UniversitySession';
 import type { SessionStatus } from '../session/types';
@@ -22,6 +23,7 @@ function emptyResources(): Resources {
 type GakkoState = {
   status: SessionStatus; resources: Resources;
   load: (resource: Resource, force?: boolean) => Promise<void>;
+  readService: (reader: Reader, polish: boolean) => Promise<ServiceData>;
   signIn: () => void; signOut: () => void;
   weekStart: string; selectWeek: (value: string) => boolean;
 };
@@ -89,6 +91,21 @@ export function GakkoProvider({ children }: PropsWithChildren) {
       }
       cache.current = { ...cache.current, [resource]: { ...old, loading: false, error: code } };
       setResources(cache.current);
+    }
+  }, [changeStatus, lifecycle]);
+
+  const readService = useCallback(async (reader: Reader, polish: boolean) => {
+    if (statusRef.current !== 'ready' || !clientRef.current) throw new ReadError('AUTH_REQUIRED');
+    const generation = epoch.current;
+    try {
+      const result = await clientRef.current.read(reader, undefined, polish);
+      if (generation !== epoch.current) throw new ReadError('AUTH_REQUIRED');
+      return result;
+    } catch (error) {
+      if (generation === epoch.current && error instanceof ReadError && error.code === 'SESSION_EXPIRED') {
+        lifecycle.cancel(); setActive(false); changeStatus('signed-out');
+      }
+      throw error;
     }
   }, [changeStatus, lifecycle]);
 
@@ -182,7 +199,7 @@ export function GakkoProvider({ children }: PropsWithChildren) {
   }, [changeStatus, lifecycle]);
 
   return (
-    <Context.Provider value={{ status, resources, load, signIn, signOut, weekStart, selectWeek }}>
+    <Context.Provider value={{ status, resources, load, readService, signIn, signOut, weekStart, selectWeek }}>
       {children}
       {active && <UniversitySession channel={channel} visible={visible} attempt={attempt} mode={mode}
         scriptSinkRef={scriptSinkRef} onMessage={onMessage} onState={onGatewayState} onClose={closeSignIn} />}

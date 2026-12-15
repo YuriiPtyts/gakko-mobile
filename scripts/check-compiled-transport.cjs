@@ -47,6 +47,9 @@ async function checkPlatform(platform) {
     <td>5</td><td>Egzamin</td><td>30</td><td>01.06.2026</td><td>Example Lecturer</td><td>Summer</td><td>1</td>
     </tr></tbody></table>`;
   const fixtures = {
+    internships: { path: '/apiv2/api/internships/progress', field: 'rows', html: JSON.stringify({ progressions: [
+      { studyName: 'Example course', completedHours: 20, remainingHours: 60, requiredHours: 80, studyId: 1 },
+    ] }) },
     dashboard: {
       path: '/dashboard', field: 'schedule',
       html: '<div class="kt-content"><div class="kt-portlet"><h3>Plan zajęć na dziś</h3><div class="kt-widget4__item"><div class="kt-widget4__info"><span class="kt-widget4__title">Example course</span><p class="kt-widget4__text">Room A101</p></div><span class="kt-widget4__number">09:00 – 10:30</span></div></div></div>',
@@ -92,8 +95,8 @@ async function checkPlatform(platform) {
     resource = 'dashboard';
     fixtures.dashboard.html = '<div class="kt-content"><div class="kt-portlet"><h3>Plan zajęć na dziś</h3><div class="alert alert-secondary"><div class="alert-text">Plan zajęć na dziś jest pusty</div></div></div></div>';
     assert.equal((await client.read('dashboard')).schedule.length, 0);
-    assert.equal(requests, 9);
-    console.log(`PASS: Metro-compiled ${platform}: all four resources, expired sessions and the live empty-day regression.`);
+    assert.equal(requests, 11);
+    console.log(`PASS: Metro-compiled ${platform}: academic and service requests, expired sessions and the live empty-day regression.`);
   } finally { client.disconnect(); dom.window.close(); }
 }
 

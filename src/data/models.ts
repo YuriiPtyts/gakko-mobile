@@ -6,7 +6,9 @@ export type Grade = {
 };
 export type AnnouncementLink = { label: string; url: string };
 export type Announcement = { title: string; author: string; body: string; links: AnnouncementLink[] };
-export type DashboardData = { kind: 'dashboard'; schedule: Lesson[] };
+export type FeedItem = { title: string; details: string; due: string };
+export type Feed = 'marks' | 'tasks' | 'tests' | 'offers' | 'news' | 'notices';
+export type DashboardData = { kind: 'dashboard'; schedule: Lesson[]; feeds?: Partial<Record<Feed, FeedItem[]>> };
 export type GradesData = { kind: 'grades'; grades: Grade[] };
 export type AnnouncementsData = { kind: 'announcements'; announcements: Announcement[] };
 export type WeeklyLesson = { date: string; course: string; code: string; start: string; end: string; room: string; group: string; classType: string; remote: boolean };

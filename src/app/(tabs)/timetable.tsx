@@ -31,7 +31,7 @@ export default function TimetableScreen() {
       <IconButton icon="chevron-forward" label={t('nextWeek')} disabled={state.loading} onPress={() => moveWeek(addDays(weekStart, 7))} />
     </View>
     <ActionButton secondary label={t('thisWeek')} disabled={state.loading} onPress={() => { moveWeek(currentWeek(now)); setSelected(today); }} />
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={local.days}>
+    <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={local.days}>
       {dates.map(date => <Pressable key={date} accessibilityRole="button" accessibilityLabel={weekLessons ? t('dayClassesLabel', { date: formatDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), count: weekLessons.filter(lesson => lesson.date === date).length }) : formatDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         accessibilityState={{ selected: day === date }} onPress={() => setSelected(date)}
         style={({ pressed }) => [local.day, day === date && local.selected, pressed && { backgroundColor: colors.pressed }]}>
@@ -54,8 +54,8 @@ export default function TimetableScreen() {
 const local = StyleSheet.create({
   weekBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, backgroundColor: colors.surface, borderRadius: 4 },
   range: { flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, lineHeight: 21, color: colors.text },
-  days: { gap: 6 },
-  day: { minWidth: 48, minHeight: 64, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 4,
+  days: { gap: 6, alignItems: 'flex-start', flexGrow: 1 },
+  day: { flexGrow: 1, minWidth: 44, minHeight: 64, paddingHorizontal: 4, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', gap: 4,
     borderRadius: 4, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   selected: { borderColor: colors.accent, backgroundColor: colors.pressed },
   weekday: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted },

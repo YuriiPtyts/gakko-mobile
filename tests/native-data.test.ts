@@ -94,3 +94,16 @@ test('the live empty-day message is valid data, not unsupported markup', t => {
   t.after(() => dom.window.close());
   assert.deepEqual(parsePortalDocument(dom.window.document, 'dashboard'), { kind: 'dashboard', schedule: [] });
 });
+test('English Home distinguishes empty latest marks from missing panels and reads only visible test metadata', t => {
+  const dom = new JSDOM(`<main class="kt-content">
+    <div class="kt-portlet"><h3>Schedule for today</h3><div class="alert"><div class="alert-text">Schedule for today is empty</div></div></div>
+    <div class="kt-portlet"><h3>Latest marks</h3><div class="alert"><div class="alert-text">No marks yet</div></div></div>
+    <div class="kt-portlet"><h3>Tasks to do</h3><div class="alert"><div class="alert-text">Unexpected error</div></div></div>
+    <div class="kt-portlet"><h3>Tests to do</h3><a class="kt-notification__item"><div class="kt-notification__item-title">Quiz</div>
+    <div class="kt-notification__item-time">Course<br><span id="test_timer_1"></span></div></a><div class="modal">Private</div></div>
+    <script>countdownTimer(new Date('2027-01-03T16:30:00'), 'test_timer_1', 'en')</script></main>`);
+  t.after(() => dom.window.close());
+  assert.deepEqual(parsePortalDocument(dom.window.document, 'dashboard'), { kind: 'dashboard', schedule: [], feeds: {
+    marks: [], tests: [{ title: 'Quiz', details: 'Course', due: '2027-01-03T16:30:00' }],
+  } });
+});

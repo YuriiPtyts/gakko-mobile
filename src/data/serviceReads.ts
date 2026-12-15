@@ -1,0 +1,17 @@
+export const servicePaths = {
+  courseList: '/edux', personalData: '/deanery/personal-data', contactDetails: '/deanery/contact-details',
+  studiesHistory: '/deanery/studies-history', curriculum: '/deanery/curriculum', invoice: '/deanery/invoice',
+  obligations: '/deanery/obligations', issueList: '/helpdesk', archivedIssues: '/helpdesk/archived-issues',
+  resultsReport: '/apiv2/api/deanery/oy/semester-registrations',
+  fees: '/apiv2/api/payments/get-summary', charges: '/apiv2/api/payments/get-charges', payments: '/apiv2/api/payments/get-payments',
+  submittedPetitions: '/apiv2/api/petitions/my/submitted?pageNumber=1&pageSize=10',
+  archivedPetitions: '/apiv2/api/petitions/my/archive?pageNumber=1&pageSize=10',
+  regulations: '/apiv2/api/petitions/regulations',
+  currentAppointments: '/apiv2/api/appointment-registrations/appointments/current-for-student',
+  teachingSurvey: '/apiv2/api/ankieta-dydaktyczna/pending', internships: '/apiv2/api/internships/progress',
+  myTheses: '/apiv2/api/diploma-examination/theses/student', thesisReviews: '/apiv2/api/diploma-examination/reviews/student',
+  clearanceSlips: '/apiv2/api/diploma-examination/clearance-slips/student', defenses: '/apiv2/api/diploma-examination/defenses/student',
+} as const;
+export type Reader = keyof typeof servicePaths;
+export type ServiceRow = { title: string; details: string };
+export type ServiceData = { kind: Reader; rows: ServiceRow[] };
