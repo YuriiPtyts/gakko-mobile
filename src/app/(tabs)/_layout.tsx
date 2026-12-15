@@ -2,13 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { IconButton } from '../../components/Controls';
+import { useMotion } from '../../components/Motion';
 import { colors, fonts } from '../../theme';
 import { useI18n } from '../../i18n/I18nProvider';
 
 export default function TabLayout() {
   const { t } = useI18n();
+  const motion = useMotion();
   return (
     <Tabs screenOptions={{
+      animation: motion ? 'fade' : 'none',
       headerTitle: () => <View style={styles.brand}><Text style={styles.wordmark}>GAKKO</Text><Text style={styles.university}>PJATK</Text></View>,
       headerRight: () => <IconButton icon="person-circle-outline" label={t('accountPrivacy')} onPress={() => router.push('/settings')} />,
       headerStyle: { backgroundColor: colors.surface },

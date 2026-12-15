@@ -6,6 +6,7 @@ import type { ReadErrorCode } from '../data/ReadOnlyClient';
 import type { Grade, Lesson } from '../data/models';
 import { colors, fonts } from '../theme';
 import { ActionButton, EmptyState } from './Controls';
+import { Reveal } from './Motion';
 import { useI18n } from '../i18n/I18nProvider';
 import { formatUpdatedTime } from '../data/freshness';
 
@@ -92,7 +93,7 @@ export function GradeRow({ grade, expanded = false, onPress, last = false }: { g
       {onPress && <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} accessible={false} />}
     </View>
     <Text style={styles.small}>{[grade.semester, grade.date].filter(Boolean).join(' · ')}</Text>
-    {expanded && <View style={styles.gradeDetails}><Text style={styles.muted}>{t('lecturerValue', { value: grade.lecturer || '—' })}</Text><Text style={styles.muted}>{t('hoursValue', { value: grade.hours || '—' })}</Text></View>}
+    {expanded && <Reveal><View style={styles.gradeDetails}><Text style={styles.muted}>{t('lecturerValue', { value: grade.lecturer || '—' })}</Text><Text style={styles.muted}>{t('hoursValue', { value: grade.hours || '—' })}</Text></View></Reveal>}
   </>;
   return onPress
     ? <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={t('gradeRowLabel', { course: grade.course, grade: grade.grade })} onPress={onPress}

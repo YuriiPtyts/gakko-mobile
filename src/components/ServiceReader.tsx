@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import { Reveal } from './Motion';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '../theme';
 import { matchesSearch } from '../data/listSearch';
@@ -22,9 +23,10 @@ function Records({ reader, title }: Props) {
   const { readService } = useGakko();
   const { t, language } = useI18n();
   const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<ServiceRow | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ rows: ServiceRow[]; time: number | null; error: ReadErrorCode | null } | null>(null);
-  const refresh = () => { setResult(null); setAttempt(n => n + 1); };
+  const refresh = () => { setExpanded(null); setResult(null); setAttempt(n => n + 1); };
   useEffect(() => {
     let active = true;
     readService(reader, language === 'pl').then(data => {
@@ -49,6 +51,13 @@ function Records({ reader, title }: Props) {
     </>}
     renderItem={({ item }) => profile ? <View style={[styles.panel, styles.divider, { padding: 16, gap: 4 }]}>
       <Text style={styles.small}>{item.title}</Text><Text selectable style={styles.rowTitle}>{item.details}</Text>
+    </View> : reader === 'petitionManuals' && item.details ? <View style={[styles.panel, { paddingHorizontal: 16, marginTop: 8 }]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === item }}
+        style={[styles.gradeHeading, { minHeight: 54, paddingVertical: 12 }]} onPress={() => setExpanded(current => current === item ? null : item)}>
+        <Text style={[styles.rowTitle, { flex: 1 }]}>{item.title}</Text>
+        <Ionicons accessible={false} name={expanded === item ? 'chevron-up' : 'chevron-down'} size={17} color={colors.accent} />
+      </Pressable>
+      {expanded === item && <Reveal><Text selectable style={[styles.muted, { paddingBottom: 16 }]}>{item.details}</Text></Reveal>}
     </View> : <View style={[styles.panel, styles.gradeRow, { paddingHorizontal: 16, marginTop: 8 }]}>
       <Text selectable style={styles.rowTitle}>{item.title}</Text>
       {!!item.details && <Text selectable style={styles.muted}>{item.details}</Text>}

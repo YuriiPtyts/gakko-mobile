@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { AcademicFrame, Panel, LoadState, LessonRow, UpdatedAt, styles } from '../../components/AcademicUI';
 import { ActionButton, IconButton } from '../../components/Controls';
 import NextClass from '../../components/NextClass';
+import { Reveal } from '../../components/Motion';
 import { useGakko, useResource, withSource } from '../../state/GakkoProvider';
 import { useClock } from '../../state/useClock';
 import { addDays, currentWeek, formatDay, warsawDate } from '../../data/weekDates';
@@ -43,10 +44,10 @@ function TimetableScreen() {
     </ScrollView>
     {weekLessons && <Text style={styles.small}>{t('classesThisWeek', { count: new Intl.NumberFormat(locale).format(weekLessons.length) })}</Text>}
     {day === today && state.data && !state.error && <NextClass lessons={rows} updatedAt={state.updatedAt} now={now} />}
-    <Panel title={formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' })}>
+    <Reveal key={day}><Panel title={formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' })}>
       <LoadState {...state} empty={!rows.length} emptyText={t('noClassesOnDay')} retry={state.refresh} />
       {rows.map((lesson, i) => <LessonRow key={JSON.stringify([lesson, i])} lesson={lesson} last={i === rows.length - 1} />)}
-    </Panel>
+    </Panel></Reveal>
     <Text style={styles.small}>{t('attendanceSource')}</Text>
     <UpdatedAt time={state.updatedAt} />
   </AcademicFrame>;
