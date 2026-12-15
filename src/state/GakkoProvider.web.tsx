@@ -3,7 +3,7 @@ import { FlatList, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton } from '../components/Controls';
 import UniversityLogin from '../components/UniversityLogin.web';
-import { isClassesPage, isJson, localFile, type Source, type SavedPage } from '../data/localFile';
+import { isClassesPage, isJson, localFile, type Source, type SavedPage, type CoursePage } from '../data/localFile';
 import { archiveHtml } from '../data/safariArchive';
 import type { DataByResource, Resource } from '../data/models';
 import type { Reader } from '../data/serviceReads';
@@ -16,7 +16,7 @@ const Context = createContext<Snapshot | null>(null);
 const label = { fontFamily: fonts.regular, color: colors.muted, fontSize: 14, lineHeight: 22 };
 export function GakkoProvider({ children }: PropsWithChildren) { return children; }
 
-function FileView({ source, title, children }: PropsWithChildren<{ source: Source; title: string }>) {
+function FileView({ source, title, children, course }: PropsWithChildren<{ source: Source; title: string; course?: CoursePage }>) {
   const { t, language } = useI18n();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState(false);
@@ -29,8 +29,8 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
     try {
       const archive = !json && /\.webarchive$/i.test(file.name);
       if (file.size > (archive ? 20000000 : 2000000)) throw new Error('SIZE');
-      const raw = archive ? archiveHtml(await file.arrayBuffer(), source) : await file.text();
-      const data = localFile(source, raw, language === 'pl', document);
+      const raw = archive ? archiveHtml(await file.arrayBuffer(), source, course) : await file.text();
+      const data = localFile(source, raw, language === 'pl', document, course);
       setSnapshot({ data, time: file.lastModified });
     } catch { setError(true); } finally { setBusy(false); }
   };
@@ -45,7 +45,7 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
     {source === 'week' && <ActionButton secondary label={t('attendance')} onPress={() => router.push('/service/classes?section=attendance')} />}
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 10 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, color: colors.text, fontSize: 16 }}>{t('account')}</Text>
-      <UniversityLogin source={source} />
+      <UniversityLogin source={source} course={course} />
     </View>
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 16 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, color: colors.text, fontSize: 16 }}>{t('localCopy')}</Text>
@@ -86,8 +86,8 @@ export function withSource(resource: Resource, title: MessageKey, Screen: Compon
     return <FileView source={resource} title={t(title)}><Screen /></FileView>;
   };
 }
-export function ServiceSource({ reader, title, children }: PropsWithChildren<{ reader: Reader; title: string }>) {
-  return <FileView source={reader} title={title}>{children}</FileView>;
+export function ServiceSource({ reader, title, children, course }: PropsWithChildren<{ reader: Reader; title: string; course?: CoursePage }>) {
+  return <FileView source={reader} title={title} course={course}>{children}</FileView>;
 }
 export function SavedSource(props: { source: SavedPage; title: string }) {
   return <FileView {...props}><SavedRows {...props} /></FileView>;

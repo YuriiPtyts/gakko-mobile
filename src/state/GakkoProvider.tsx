@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState, Platform } from 'react-native';
 import { ReadError, ReadOnlyClient, type ReadErrorCode } from '../data/ReadOnlyClient';
 import type { DataByResource, Resource } from '../data/models';
-import type { Reader, ServiceData } from '../data/serviceReads';
-import type { SavedPage } from '../data/localFile';
+import type { CourseModule, Reader, ServiceData } from '../data/serviceReads';
+import type { CoursePage, SavedPage } from '../data/localFile';
 import type { MessageKey } from '../i18n/messages';
 import { isPortalUrl } from '../portal/policy';
 import UniversitySession from '../session/UniversitySession';
@@ -25,7 +25,7 @@ function emptyResources(): Resources {
 type GakkoState = {
   status: SessionStatus; resources: Resources;
   load: (resource: Resource, force?: boolean) => Promise<void>;
-  readService: (reader: Reader, polish: boolean, classId?: number) => Promise<ServiceData>;
+  readService: (reader: Reader, polish: boolean, classId?: number, section?: CourseModule) => Promise<ServiceData>;
   signIn: () => void; signOut: () => void;
   weekStart: string; selectWeek: (value: string) => boolean;
 };
@@ -33,7 +33,7 @@ const Context = createContext<GakkoState | null>(null);
 
 /** The native session already supplies data. The web module gates each screen on a local file. */
 export function withSource(resource: Resource, title: MessageKey, Screen: React.ComponentType) { return Screen; }
-export function ServiceSource({ children }: PropsWithChildren<{ reader: Reader; title: string }>) { return children; }
+export function ServiceSource({ children }: PropsWithChildren<{ reader: Reader; title: string; course?: CoursePage }>) { return children; }
 export function SavedSource(_props: { source: SavedPage; title: string }) { return null; }
 
 export function GakkoProvider({ children }: PropsWithChildren) {
@@ -101,11 +101,11 @@ export function GakkoProvider({ children }: PropsWithChildren) {
     }
   }, [changeStatus, lifecycle]);
 
-  const readService = useCallback(async (reader: Reader, polish: boolean, classId?: number) => {
+  const readService = useCallback(async (reader: Reader, polish: boolean, classId?: number, section?: CourseModule) => {
     if (statusRef.current !== 'ready' || !clientRef.current) throw new ReadError('AUTH_REQUIRED');
     const generation = epoch.current;
     try {
-      const result = await clientRef.current.read(reader, undefined, polish, classId);
+      const result = await clientRef.current.read(reader, undefined, polish, classId, section);
       if (generation !== epoch.current) throw new ReadError('AUTH_REQUIRED');
       return result;
     } catch (error) {

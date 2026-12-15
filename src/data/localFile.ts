@@ -2,7 +2,7 @@ import type { Resource, ResourceData } from './models.ts';
 import { parsePortalDocument } from './parsePortalDocument.ts';
 import { parseWeeklyTimetable } from './parseWeeklyTimetable.ts';
 import { parseService } from './parseService.ts';
-import { servicePaths, type Reader, type ServiceData } from './serviceReads.ts';
+import { servicePaths, type CourseModule, type Reader, type ServiceData } from './serviceReads.ts';
 import { addDays } from './weekDates.ts';
 
 export const savedPaths = {
@@ -83,7 +83,8 @@ function savedClasses(kind: 'attendance' | 'assessmentRules', doc: Document): Se
   return { kind, rows };
 }
 
-export function localFile(source: Source, input: string, pl: boolean, owner: Document): ResourceData | ServiceData | SavedData {
+export type CoursePage = { id: number; section: CourseModule };
+export function localFile(source: Source, input: string, pl: boolean, owner: Document, course?: CoursePage): ResourceData | ServiceData | SavedData {
   const classesHtml = (source === 'attendance' || source === 'assessmentRules') && /^\s*</.test(input);
   if (input.length > 2000000 || (!classesHtml && isJson(source) !== /^\s*(?:\[|\{)/.test(input))) throw new Error('FORMAT');
   const html = (raw: string) => {
@@ -112,5 +113,5 @@ export function localFile(source: Source, input: string, pl: boolean, owner: Doc
     input = JSON.stringify([{ semester, report }]);
   }
   if (Object.hasOwn(savedPaths, source)) return savedPage(source as SavedPage, html(input), pl);
-  return parseService(source as Reader, input, pl, html);
+  return parseService(source as Reader, input, pl, html, course?.id, course?.section);
 }

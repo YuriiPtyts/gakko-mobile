@@ -1,8 +1,9 @@
-import type { Reader, ServiceData, ServiceRow } from './serviceReads.ts';
+import type { CourseModule, Reader, ServiceData, ServiceRow } from './serviceReads.ts';
 
 /** Runs inside the university session. Only the displayed fields leave the page. */
-export function parseService(kind: Reader, body: string, pl: boolean, parseHtml: (source: string) => Document): ServiceData {
+export function parseService(kind: Reader, body: string, pl: boolean, parseHtml: (source: string) => Document, courseId?: number, section?: CourseModule): ServiceData {
   const rows: ServiceRow[] = [];
+  const attempts = new Map<Element, NonNullable<ServiceRow['results']>>();
   const fail = (): never => { throw new Error('UNSUPPORTED_MARKUP'); };
   const text = (node?: Element | null) => node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const string = (value: unknown) => typeof value === 'string' ? value.trim() : fail();
@@ -17,6 +18,23 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
     const doc = parseHtml(source);
     if (doc.querySelector('#loginForm,input[type=password]')) throw new Error('SESSION_EXPIRED');
     doc.querySelectorAll('.blurred').forEach(e => e.replaceChildren());
+    if (kind === 'courseList' && section === 'tests') {
+      for (const card of doc.querySelectorAll('.kt-widget__top')) {
+        const action = card.querySelector('.kt-widget__desc a');
+        const test = action?.getAttribute('data-target')?.match(/^#active_test_list_(\d+)$/)?.[1];
+        const modal = test ? doc.getElementById(`active_test_list_${test}`) : null;
+        const results = [];
+        for (const a of modal ? modal.querySelectorAll('tbody a[href]') : action ? [action] : []) {
+          const path = (a.getAttribute('href') ?? '').replace(/^https:\/\/gakko\.(?:pjwstk|pja)\.edu\.pl\//, '/');
+          const match = path.match(/^\/edux\/(\d+)\/tests\/(\d+)\/result\/\d+$/);
+          if (!match || Number(match[1]) !== courseId || (test && test !== match[2])) continue;
+          const cells = a.closest('tr')?.cells;
+          results.push({ path, label: cells ? [text(cells[0]), text(cells[3])].filter(Boolean).join(' · ') : '' });
+        }
+        if (results.length) attempts.set(card, results);
+        card.setAttribute('data-status', text(card.querySelector('.kt-widget__desc button[disabled]')));
+      }
+    }
     doc.querySelectorAll('.modal,[hidden],.kt-hidden,.d-none').forEach(e => e.remove());
     if (kind === 'helpTopics') {
       for (const option of doc.querySelectorAll('.kt-content select#select-category option:not([disabled])')) {
@@ -36,6 +54,45 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
   if (/^\s*</.test(body)) {
     const doc = clean(body);
     const content = doc.querySelector('.kt-content') ?? fail();
+    if (kind === 'courseList' && courseId !== undefined) {
+      if (!Number.isSafeInteger(courseId) || courseId <= 0) fail();
+      const base = `/edux/${courseId}`;
+      const link = (node: Element) => (node.getAttribute('href') ?? '').replace(/^https:\/\/gakko\.(?:pjwstk|pja)\.edu\.pl\//, '/');
+      const menu = Array.from(doc.querySelectorAll('.kt-aside-menu a[href]'));
+      if (!menu.some(a => link(a) === base)) fail();
+      if (!section) {
+        for (const key of ['materials', 'tests']) {
+          const entry = menu.find(a => link(a) === `${base}/${key}`);
+          if (entry) add(key, text(entry.querySelector('.kt-badge')));
+        }
+      } else if (section === 'materials') {
+        for (const pane of content.querySelectorAll('.tab-pane[id^="v-pills-"]')) {
+          const folder = text(Array.from(content.querySelectorAll('.nav-link')).find(a => link(a) === '#' + pane.id)) || text(pane.querySelector('h3'));
+          for (const file of pane.querySelectorAll('.kt-widget4__item')) {
+            const name = file.querySelector('.kt-widget4__username');
+            if (!name) continue;
+            add(text(name), text(file.querySelector('.kt-widget4__text')));
+            const row = rows[rows.length - 1];
+            row.folder = folder;
+            const path = link(name);
+            if (path.startsWith(base + '/') && /^\/edux\/\d+\/materials\/download\/\d+$/.test(path)) row.path = path;
+          }
+        }
+        if (!rows.length && !content.querySelector('.tab-pane,.alert-text')) fail();
+      } else {
+        for (const card of content.querySelectorAll('.kt-widget--user-profile-3')) {
+          const top = card.querySelector('.kt-widget__top') ?? fail();
+          const fields = Array.from(card.querySelectorAll('.kt-widget__bottom .kt-widget__details'), field =>
+            [text(field.querySelector('.kt-widget__title')), text(field.querySelector('.kt-widget__value'))].filter(Boolean).join(': '));
+          add(text(top.querySelector('.kt-widget__username')), text(top.querySelector('.kt-widget__subhead')), top.getAttribute('data-status') ?? '', ...fields);
+          const row = rows[rows.length - 1];
+          row.score = text(top.querySelector('.kt-widget__pic'));
+          if (attempts.has(top)) row.results = attempts.get(top);
+        }
+        if (!rows.length && !content.querySelector('.alert-text')) fail();
+      }
+      return { kind, rows };
+    }
     if (content.querySelector('.alert-danger')) fail();
     if (kind === 'helpTopics') {
       if (!rows.length) fail();
@@ -85,6 +142,18 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
         for (const tr of table.tBodies[0].rows) {
           const cells = Array.from(tr.cells);
           if (cells.length !== headers.length) fail();
+          if (kind === 'courseList') {
+            const name = tr.querySelector('a.kt-user-card-v2__name');
+            const match = name?.getAttribute('href')?.match(/^(?:https:\/\/gakko\.(?:pjwstk|pja)\.edu\.pl)?\/edux\/([1-9]\d*)\/?$/);
+            const id = Number(match?.[1]);
+            if (!name || !Number.isSafeInteger(id)) return fail();
+            const badge = text(name.querySelector('.kt-badge'));
+            name.querySelectorAll('.kt-badge').forEach(e => e.remove());
+            add(text(name), term, text(tr.querySelector('.kt-user-card-v2__email')), ...cells.slice(1).map(text));
+            rows[rows.length - 1].courseId = id;
+            if (badge) rows[rows.length - 1].badge = badge;
+            continue;
+          }
           const values = cells.map(cell => {
             const name = text(cell.querySelector('.kt-user-card-v2__name'));
             return name ? [name, text(cell.querySelector('.kt-user-card-v2__email'))].filter(Boolean).join(' · ') : text(cell);

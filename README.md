@@ -12,6 +12,8 @@ Rendered with [Pele](https://pele.run/) from [architecture.mmd](docs/architectur
 
 [Open the installed-web-app version](https://gakko-companion.gakko-mobile.workers.dev/) · [Share the QR code](public/share.png)
 
+**Edux → Course list:** Tap a course for Materials and Tests. The native app discovers available modules from the course menu. The web version reads a saved course list, then a matching saved module page. File downloads and completed-attempt results open in the university browser session, which may require a separate sign-in. Test starts and submissions are excluded.
+
 **Sign in with PJATK** opens an official GAKKO page in a separate tab. Sign in and sign out there. The university does not share the authenticated dashboard with the Cloudflare origin. No account connection is inferred from opening a tab. For live automatic reads, use the native app.
 
 Use Node 22.22.2 or newer in the 22.x series and `npm ci`. Run `npm run build:web` then `node scripts/preview.cjs` to preview at `http://127.0.0.1:8789`. For a permanent HTTPS address run `npx wrangler@4.173.1 login` and `npm run deploy:web` in this folder. This deploys only the exported static files to Cloudflare Workers. In Safari, open the resulting URL → Share → Add to Home Screen → Open as Web App.

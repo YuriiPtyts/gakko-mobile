@@ -19,5 +19,7 @@ export const servicePaths = {
 export type Reader = keyof typeof servicePaths;
 export type AttendanceCounts = { classId: number; present: number; absent: number; excused: number; cancelled: number; marked: number; total: number | null };
 export type Meeting = { type: string; group: string; date: string; savedDate?: string; time: string; room: string; upcoming?: number };
-export type ServiceRow = { title: string; details: string; portrait?: string; attendance?: AttendanceCounts; meeting?: Meeting; ruleId?: number };
+export type CourseModule = 'materials' | 'tests';
+export type ServiceRow = { title: string; details: string; portrait?: string; attendance?: AttendanceCounts; meeting?: Meeting; ruleId?: number;
+  courseId?: number; badge?: string; folder?: string; score?: string; path?: string; results?: { path: string; label: string }[] };
 export type ServiceData = { kind: Reader; rows: ServiceRow[] };
