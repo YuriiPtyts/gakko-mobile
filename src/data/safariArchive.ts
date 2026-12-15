@@ -1,0 +1,22 @@
+import { parse } from '@plist/binary.parse';
+import { isPortalUrl } from '../portal/policy.ts';
+import { isJson, type Source } from './localFile.ts';
+import { servicePaths } from './serviceReads.ts';
+
+const pages = {
+  dashboard: '/dashboard', grades: '/deanery/grades-history', announcements: '/edux/general-announcements',
+  ...servicePaths,
+};
+
+/** Use only the top-level page. Ignore all subframes, resources and response metadata. */
+export function archiveHtml(buffer: ArrayBuffer, source: Source): string {
+  if (source === 'week' || isJson(source) || buffer.byteLength > 20000000) throw new Error('FORMAT');
+  const archive = parse(buffer);
+  if (!archive || typeof archive !== 'object' || !('WebMainResource' in archive)) throw new Error('FORMAT');
+  const page = archive.WebMainResource;
+  if (!page || typeof page !== 'object' || !('WebResourceURL' in page)) throw new Error('FORMAT');
+  const { WebResourceURL: url, WebResourceData: bytes, WebResourceMIMEType: mime } = page;
+  if (typeof url !== 'string' || !isPortalUrl(url) || new URL(url).pathname.replace(/\/$/, '') !== pages[source]
+      || mime !== 'text/html' || !(bytes instanceof ArrayBuffer) || bytes.byteLength > 2000000) throw new Error('FORMAT');
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}

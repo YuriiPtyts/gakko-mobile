@@ -2,6 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { localFile } from '../src/data/localFile.ts';
+import { archiveHtml } from '../src/data/safariArchive.ts';
+
+test('Safari binary archives expose only the matching portal page, never subresources', () => {
+  // Synthetic binary plist: one HTML main resource and one ignored subresource.
+  const bytes = Uint8Array.from(Buffer.from('YnBsaXN0MDDSAQIDCl8QD1dlYk1haW5SZXNvdXJjZV8QD1dlYlN1YnJlc291cmNlc9MEBQYHCAlfEA9XZWJSZXNvdXJjZURhdGFfEBNXZWJSZXNvdXJjZU1JTUVUeXBlXldlYlJlc291cmNlVVJMTxARPGgxPlNjaGVkdWxlPC9oMT5ZdGV4dC9odG1sXxAlaHR0cHM6Ly9nYWtrby5wandzdGsuZWR1LnBsL2Rhc2hib2FyZKEL0QQMR2lnbm9yZWQIDR8xOEpgb4ONtbe6AAAAAAAAAQEAAAAAAAAADQAAAAAAAAAAAAAAAAAAAMI=', 'base64'));
+  assert.equal(archiveHtml(bytes.buffer, 'dashboard'), '<h1>Schedule</h1>');
+  assert.throws(() => archiveHtml(bytes.buffer, 'grades'), /FORMAT/);
+  const host = Buffer.from(bytes).indexOf('gakko.pjwstk.edu.pl');
+  bytes[host] = 'x'.charCodeAt(0);
+  assert.throws(() => archiveHtml(bytes.buffer, 'dashboard'), /FORMAT/);
+});
 
 test('a saved page is parsed without mounting scripts or forms in the live document', t => {
   const dom = new JSDOM('<main>App</main>', { runScripts: 'dangerously' });

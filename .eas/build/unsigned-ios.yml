@@ -1,0 +1,17 @@
+build:
+  name: Unsigned iPhone IPA for personal signing
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/resolve_build_config
+    - eas/prebuild
+    - run:
+        name: Install iOS pods
+        command: cd ios && pod install
+    - run:
+        name: Build ARM64 release and package unsigned IPA
+        command: bash scripts/package-ios.sh
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: GAKKO-unsigned.ipa

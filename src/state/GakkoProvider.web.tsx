@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton } from '../components/Controls';
 import { isJson, localFile, type Source } from '../data/localFile';
+import { archiveHtml } from '../data/safariArchive';
 import type { DataByResource, Resource } from '../data/models';
 import type { Reader } from '../data/serviceReads';
 import { useI18n } from '../i18n/I18nProvider';
@@ -18,18 +19,23 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
   const { t, language } = useI18n();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const json = isJson(source);
   const open = async (file: File) => {
+    setBusy(true);
+    setError(false);
     try {
-      if (file.size > 2000000) throw new Error('SIZE');
-      const data = localFile(source, await file.text(), language === 'pl', document);
+      const archive = !json && /\.webarchive$/i.test(file.name);
+      if (file.size > (archive ? 20000000 : 2000000)) throw new Error('SIZE');
+      const raw = archive ? archiveHtml(await file.arrayBuffer(), source) : await file.text();
+      const data = localFile(source, raw, language === 'pl', document);
       setSnapshot({ data, time: file.lastModified });
-    } catch { setError(true); }
+    } catch { setError(true); } finally { setBusy(false); }
   };
   if (snapshot) return <Context.Provider value={snapshot}>
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, paddingLeft: 16 }}>
-      <Text style={[label, { flex: 1 }]}>{t('localCopy')}</Text>
+      <Text style={[label, { flex: 1 }]}>{t('localCopy')} · {new Date(snapshot.time).toLocaleDateString(language)}</Text>
       <ActionButton secondary label={t('clearFile')} onPress={() => { setSnapshot(null); setError(false); }} />
     </View>{children}
   </Context.Provider>;
@@ -37,11 +43,19 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
     <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: 18, color: colors.text }}>{title}</Text>
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 16 }}>
       <Text style={label}>{t(json ? 'importJson' : 'importHtml')}</Text>
-      <input type="file" hidden ref={input} accept={json ? '.json,application/json' : '.html,.htm,text/html'} onChange={event => {
+      <input type="file" hidden ref={input} accept={json ? '.json,application/json' : '.html,.htm,.webarchive,text/html,application/x-webarchive'} onChange={event => {
         const file = event.target.files?.[0]; event.target.value = ''; if (file) void open(file);
       }} />
-      <ActionButton label={t('openFile')} onPress={() => input.current?.click()} />
+      <ActionButton disabled={busy} label={t(busy ? 'loadingData' : 'openFile')} onPress={() => input.current?.click()} />
       {error && <Text accessibilityRole="alert" style={[label, { color: colors.accent }]}>{t('importError')}</Text>}
+      {!json && <details style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.text, lineHeight: '23px' }}>
+        <summary style={{ cursor: 'pointer', paddingBlock: 10, fontFamily: fonts.medium }}>{t('saveSafari')}</summary>
+        <ol style={{ paddingInlineStart: 20, marginBlock: 4 }}>
+          <li>{t('saveStep1', { title })}</li>
+          <li>{t('saveStep2')}</li>
+          <li>{t('saveStep3')}</li>
+        </ol>
+      </details>}
       <Text style={label}>{t('webPreview')}</Text>
     </View>
     {source === 'dashboard' && <>
@@ -50,7 +64,12 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
         <ActionButton secondary label={t('localGuide')} onPress={() => router.push('/service/bonsai')} />
         <ActionButton secondary label={t('studentRegulations')} onPress={() => router.push('/service/regulations')} />
       </View>
-      <Text style={label}>{t('installWeb')}</Text>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 18, gap: 8 }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.text }}>{t('installTitle')}</Text>
+        <Text style={label}>{t('installWeb')}</Text>
+        <Text style={label}>{t('shareHint')}</Text>
+        <a href="/share.png" target="_blank" rel="noopener noreferrer" style={{ color: colors.accent, fontFamily: fonts.medium, fontSize: 14, paddingBlock: 12 }}>{t('showQr')}</a>
+      </View>
     </>}
   </ScrollView>;
 }

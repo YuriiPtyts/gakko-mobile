@@ -28,6 +28,7 @@
 | `data/parserSource.generated.ts` | Generated parser code for the native WebView. Regenerate with `npm run generate:parser`. |
 | `state/GakkoProvider.tsx` | Holds native results in memory, refreshes visited tabs and clears them when the session ends. |
 | `state/GakkoProvider.web.tsx`, `data/localFile.ts` | Replace live requests with a user-selected file parsed in a detached document or as JSON. |
+| `data/safariArchive.ts` | Checks the main page URL, type and size in an iPhone Web Archive, then passes just the HTML to the local reader. |
 | `data/weekDates.ts`, `scheduleDate.ts`, `nextClass.ts`, `freshness.ts`, `state/useClock.ts` | Handle Warsaw dates, stale data and class timing. |
 | `data/listSearch.ts`, `gradeSort.ts`, `browserLinks.ts` | Match accented text, order grades and filter announcement URLs. |
 | `components/AcademicUI.tsx`, `Controls.tsx`, `SearchField.tsx`, `theme.ts` | Share layouts, accessible actions, typography and colors across screens. |
@@ -40,3 +41,5 @@
 `app.json` and `eas.json` configure Expo and signed builds. `public/` supplies the web manifest, icons, response headers and service worker registration. `scripts/web-build.cjs` adds installation metadata and generates an offline cache from exported files only. `wrangler.jsonc` routes Cloudflare requests to `dist/`; `scripts/preview.cjs` previews that directory locally.
 
 `tests/` uses synthetic inputs. `scripts/check-compiled-transport.cjs` also runs the Metro-compiled request modules for both phone platforms. `scripts/graph.mjs` renders the Mermaid source to SVG locally using Pele.
+
+`.eas/build/unsigned-ios.yml` runs Expo prebuild and CocoaPods in the cloud. `scripts/package-ios.sh` compiles the iPhone app in Release mode and packages it for personal signing. The IPA contains no signing keys or student accounts.
