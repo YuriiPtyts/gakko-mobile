@@ -1,5 +1,6 @@
 export const servicePaths = {
   attendance: '/apiv2/api/attendance/student/semester-classes',
+  assessmentRules: '/apiv2/api/assessment-rules/student/classes?page=1&pageSize=25',
   petitionManuals: '/apiv2/api/petitions/submit/init', appointmentOffices: '/apiv2/api/appointment-registrations/deaneries',
   internshipStudies: '/apiv2/api/internships/students/studies', helpTopics: '/helpdesk/new-issue',
   courseList: '/edux', personalData: '/deanery/personal-data', contactDetails: '/deanery/contact-details',
@@ -16,6 +17,7 @@ export const servicePaths = {
   clearanceSlips: '/apiv2/api/diploma-examination/clearance-slips/student', defenses: '/apiv2/api/diploma-examination/defenses/student',
 } as const;
 export type Reader = keyof typeof servicePaths;
-export type AttendanceCounts = { classId: number; present: number; absent: number; excused: number; cancelled: number; marked: number; total: number };
-export type ServiceRow = { title: string; details: string; portrait?: string; attendance?: AttendanceCounts };
+export type AttendanceCounts = { classId: number; present: number; absent: number; excused: number; cancelled: number; marked: number; total: number | null };
+export type Meeting = { type: string; group: string; date: string; savedDate?: string; time: string; room: string; upcoming?: number };
+export type ServiceRow = { title: string; details: string; portrait?: string; attendance?: AttendanceCounts; meeting?: Meeting; ruleId?: number };
 export type ServiceData = { kind: Reader; rows: ServiceRow[] };

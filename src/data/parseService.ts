@@ -105,7 +105,18 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
         const { classId, markedMeetings: marked, totalMeetings: total, absentCount: absent, excusedCount: excused, cancelledCount: cancelled } = item;
         if (![classId, marked, total, absent, excused, cancelled].every(n => Number.isSafeInteger(n) && n >= 0)
             || !classId || marked > total || absent + excused > marked) fail();
-        add(string(item.subjectName), [string(item.subjectCode), string(item.classType), string(item.groupName)].filter(Boolean).join(' · '));
+        const rawType = string(item.classType), group = string(item.groupName);
+        const type = pl ? rawType : rawType === 'Ćwiczenia' ? 'Tutorial' : rawType === 'Wykład' ? 'Lecture' : rawType === 'Lektorat' ? 'Language class' : rawType;
+        add([string(item.subjectCode), string(item.subjectName)].filter(Boolean).join(' – '), [type, group].filter(Boolean).join(' · '));
+        const date = string(item.nextClassDate ?? '').slice(0, 10);
+        const times = [item.startTime, item.endTime].map(t => string(t ?? '').slice(0, 5));
+        const past = item.pastMeetings;
+        rows[rows.length - 1].meeting = {
+          type, group, room: item.isRemote === true ? (pl ? 'Zdalnie' : 'Remote') : string(item.room ?? ''),
+          date: /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) && !date.startsWith('0001') ? date : '',
+          time: times.every(t => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)) ? times.join(' – ') : '',
+          ...(Number.isSafeInteger(past) && past >= 0 && past <= total ? { upcoming: total - past } : {}),
+        };
         // GAKKO includes late arrivals among attended meetings. Unmarked classes are not absences.
         rows[rows.length - 1].attendance = { classId, present: marked - absent - excused, absent, excused, cancelled, marked, total };
       }
@@ -122,6 +133,23 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
           : status === 4 ? (pl ? 'Obecność (spóźnienie)' : 'Present (late)') : (pl ? 'Inny status w GAKKO' : 'Other GAKKO status');
         add(`${date.slice(0, 10)} · ${start.slice(0, 5)}–${end.slice(0, 5)}`, label);
       }
+    }
+  } else if (kind === 'assessmentRules') {
+    if (Array.isArray(data.items)) {
+      for (const item of data.items) {
+        const published = item.publicationStatus === 'published';
+        add(string(item.subjectName), [string(item.classType), string(item.classMode), string(item.groups)].filter(Boolean).join(' · '),
+          string(item.teacherName ?? ''), published ? string(item.publishedAt).slice(0,10) : (pl ? 'Nieopublikowane' : 'Not published'));
+        if (published) {
+          if (!Number.isSafeInteger(item.classId) || item.classId <= 0) fail();
+          rows[rows.length - 1].ruleId = item.classId;
+        }
+      }
+      if (number(data.totalItems) > rows.length) add(pl ? `Wyświetlono ${rows.length} z ${data.totalItems}` : `Showing ${rows.length} of ${data.totalItems}`);
+    } else {
+      const doc = clean(string(data.text));
+      doc.body.querySelectorAll('br,li,p,div').forEach(node => node.append('\n'));
+      add(string(data.subjectName), doc.body.textContent?.trim() || fail());
     }
   } else if (kind === 'petitionManuals') {
     if (!Array.isArray(data.manuals)) fail();

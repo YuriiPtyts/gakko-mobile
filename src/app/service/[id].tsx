@@ -28,6 +28,13 @@ export default function ServiceScreen() {
       <IconButton icon="chevron-back" label={t('back')} onPress={back} />
       <Text accessibilityRole="header" style={[styles.pageTitle, { flex: 1, textAlign: 'center' }]}>{t(service?.title ?? 'services')}</Text>
     </View>
+    {id === 'classes' && section && <View style={{ flexDirection: 'row', paddingHorizontal: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+      {(['calendar', 'attendance', 'assessmentRules'] as const).map(key => <Pressable key={key} accessibilityRole="tab" aria-selected={key === section} accessibilityState={{ selected: key === section }}
+        onPress={() => key === 'calendar' ? router.dismissTo('/timetable') : router.replace({ pathname: '/service/[id]', params: { id, section: key } })}
+        style={{ flexGrow: 1, flexShrink: 1, justifyContent: 'center', minHeight: 48, padding: 6, borderBottomWidth: 2, borderColor: key === section ? colors.accent : 'transparent' }}>
+        <Text style={[styles.muted, { textAlign: 'center', color: key === section ? colors.accent : colors.text }]}>{t(key === 'attendance' ? 'classesTab' : key)}</Text>
+      </Pressable>)}
+    </View>}
     {active && 'saved' in active ? <SavedSource key={active.saved} source={active.saved} title={t(active.label)} /> :
       active && 'reader' in active ? <ServiceSource key={`${active.reader}-${language}`} reader={active.reader} title={t(active.label)}><ServiceReader reader={active.reader} title={t(active.label)} /></ServiceSource> :
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

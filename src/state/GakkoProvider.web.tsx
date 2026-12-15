@@ -3,7 +3,7 @@ import { FlatList, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton } from '../components/Controls';
 import UniversityLogin from '../components/UniversityLogin.web';
-import { isJson, localFile, type Source, type SavedPage } from '../data/localFile';
+import { isClassesPage, isJson, localFile, type Source, type SavedPage } from '../data/localFile';
 import { archiveHtml } from '../data/safariArchive';
 import type { DataByResource, Resource } from '../data/models';
 import type { Reader } from '../data/serviceReads';
@@ -22,7 +22,7 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const json = isJson(source);
+  const json = isJson(source) && !isClassesPage(source);
   const open = async (file: File) => {
     setBusy(true);
     setError(false);
@@ -49,8 +49,8 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
     </View>
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 16 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, color: colors.text, fontSize: 16 }}>{t('localCopy')}</Text>
-      <Text style={label}>{t(source === 'attendance' ? 'attendanceImport' : json ? 'importJson' : 'importHtml')}</Text>
-      <input type="file" hidden ref={input} accept={json ? '.json,application/json' : '.html,.htm,.webarchive,text/html,application/x-webarchive'} onChange={event => {
+      <Text style={label}>{t(source === 'attendance' ? 'attendanceImport' : source === 'assessmentRules' ? 'rulesImport' : json ? 'importJson' : 'importHtml')}</Text>
+      <input type="file" hidden ref={input} accept={json ? '.json,application/json' : '.html,.htm,.webarchive,text/html,application/x-webarchive' + (isClassesPage(source) ? ',.json,application/json' : '')} onChange={event => {
         const file = event.target.files?.[0]; event.target.value = ''; if (file) void open(file);
       }} />
       <ActionButton secondary disabled={busy} label={t(busy ? 'loadingData' : 'openFile')} onPress={() => input.current?.click()} />
@@ -58,7 +58,7 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
       {!json && <details style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.text, lineHeight: '23px' }}>
         <summary style={{ cursor: 'pointer', paddingBlock: 10, fontFamily: fonts.medium }}>{t('saveSafari')}</summary>
         <ol style={{ paddingInlineStart: 20, marginBlock: 4 }}>
-          <li>{t('saveStep1', { title })}</li>
+          <li>{t('saveStep1', { title: source === 'attendance' ? t('classesTab') : title })}</li>
           <li>{t('saveStep2')}</li>
           <li>{t('saveStep3')}</li>
         </ol>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { Reveal } from './Motion';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '../theme';
@@ -10,7 +10,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useGakko } from '../state/GakkoProvider';
 import { AcademicFrame, AcademicListFrame, LoadState, styles, UpdatedAt } from './AcademicUI';
 import SearchField from './SearchField';
-import AttendanceCard from './AttendanceCard';
+import { Classes, ClassDetail } from './AttendanceCard';
 
 type Props = { reader: Reader; title: string };
 
@@ -38,11 +38,11 @@ function Records({ reader, title }: Props) {
     return () => { active = false; };
   }, [attempt, language, readService, reader]);
   const rows = result?.rows ?? [];
+  if (rows[0]?.attendance) return <Classes rows={rows} title={title} time={result?.time ?? null} refresh={refresh} />;
   const profile = reader === 'personalData' ? rows[0] : undefined;
   const filtered = rows.filter(row => row !== profile && matchesSearch(query, row.title, row.details));
   return <AcademicListFrame title={title} refreshing={!result} onRefresh={refresh} data={filtered} keyExtractor={(_, index) => String(index)}
     header={<>
-      {rows[0]?.attendance && <Text style={styles.muted}>{t('attendanceBasis')}</Text>}
       {profile && <View style={[styles.panel, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
         {profile.portrait ? <Image accessible={false} source={{ uri: profile.portrait }} style={{ width: 76, height: 96, borderRadius: 4 }} />
           : <Ionicons accessible={false} name="person-circle-outline" size={54} color={colors.muted} />}
@@ -51,15 +51,16 @@ function Records({ reader, title }: Props) {
       {((!profile && rows.length > 4) || !!query) && <SearchField value={query} onChange={setQuery} label={t('searchRecords')} placeholder={t('searchRecords')} />}
       <LoadState loading={!result} error={result?.error ?? null} empty={!filtered.length && !profile} emptyText={t(rows.length ? 'noFilterResults' : 'noEntries')} retry={refresh} />
     </>}
-    renderItem={({ item }) => item.attendance ? <AttendanceCard item={item} expanded={expanded === item} toggle={() => setExpanded(current => current === item ? null : item)} /> : profile ? <View style={[styles.panel, styles.divider, { padding: 16, gap: 4 }]}>
+    renderItem={({ item }) => profile ? <View style={[styles.panel, styles.divider, { padding: 16, gap: 4 }]}>
       <Text style={styles.small}>{item.title}</Text><Text selectable style={styles.rowTitle}>{item.details}</Text>
-    </View> : reader === 'petitionManuals' && item.details ? <View style={[styles.panel, { paddingHorizontal: 16, marginTop: 8 }]}>
+    </View> : (reader === 'petitionManuals' && item.details) || (item.ruleId && Platform.OS !== 'web') ? <View style={[styles.panel, { paddingHorizontal: 16, marginTop: 8 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === item }}
         style={[styles.gradeHeading, { minHeight: 54, paddingVertical: 12 }]} onPress={() => setExpanded(current => current === item ? null : item)}>
         <Text style={[styles.rowTitle, { flex: 1 }]}>{item.title}</Text>
         <Ionicons accessible={false} name={expanded === item ? 'chevron-up' : 'chevron-down'} size={17} color={colors.accent} />
       </Pressable>
-      {expanded === item && <Reveal><Text selectable style={[styles.muted, { paddingBottom: 16 }]}>{item.details}</Text></Reveal>}
+      {(item.ruleId || expanded === item) && <Reveal><Text selectable style={[styles.muted, { paddingBottom: 16 }]}>{item.details}</Text></Reveal>}
+      {expanded === item && item.ruleId && <ClassDetail key={item.ruleId} classId={item.ruleId} reader="assessmentRules" />}
     </View> : <View style={[styles.panel, styles.gradeRow, { paddingHorizontal: 16, marginTop: 8 }]}>
       <Text selectable style={styles.rowTitle}>{item.title}</Text>
       {!!item.details && <Text selectable style={styles.muted}>{item.details}</Text>}

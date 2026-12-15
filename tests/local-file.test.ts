@@ -12,7 +12,7 @@ test('web sign-in only opens GAKKO pages and never sends a user to an API or ano
   for (const [reader, path] of Object.entries(servicePaths)) {
     const url = new URL(universityPage(reader as Reader));
     assert.equal(url.origin, new URL(home).origin);
-    assert.equal(url.pathname, path.startsWith('/apiv2/') ? '/dashboard' : path);
+    assert.equal(url.pathname, ['attendance', 'assessmentRules'].includes(reader) ? '/attendance/my-attendance' : path.startsWith('/apiv2/') ? '/dashboard' : path);
     assert.equal(url.search, '');
   }
 });

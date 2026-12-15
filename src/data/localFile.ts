@@ -11,6 +11,8 @@ export const savedPaths = {
 } as const;
 export type SavedPage = keyof typeof savedPaths;
 export type Source = Resource | Reader | SavedPage;
+export const attendancePage = '/attendance/my-attendance';
+export function isClassesPage(source: Source) { return source === 'attendance' || source === 'assessmentRules'; }
 export function isJson(source: Source) {
   return source === 'week' || (Object.hasOwn(servicePaths, source) && servicePaths[source as Reader].startsWith('/apiv2/'));
 }
@@ -46,8 +48,44 @@ function savedPage(kind: SavedPage, doc: Document, pl: boolean): SavedData {
   return { kind, rows };
 }
 
+function savedClasses(kind: 'attendance' | 'assessmentRules', doc: Document): ServiceData {
+  const content = doc.querySelector('.kt-content');
+  if (!content) throw new Error('FORMAT');
+  content.querySelectorAll('script,style,input,select,textarea,iframe,.modal,.blurred,[hidden],.d-none,.kt-hidden,svg').forEach(node => node.remove());
+  const text = (e?: Element) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const rows: ServiceData['rows'] = [];
+  if (kind === 'assessmentRules') {
+    const table = content.querySelector('table');
+    if (table?.tHead?.rows[0]?.cells.length !== 7 || !/^(subject|przedmiot)/i.test(text(table.tHead))) throw new Error('FORMAT');
+    for (const tr of table.tBodies[0].rows) {
+      if (tr.cells.length !== 7) throw new Error('FORMAT');
+      const [title, ...fields] = Array.from(tr.cells, text);
+      rows.push({ title, details: fields.slice(0, 5).filter(Boolean).join('\n') });
+    }
+  } else {
+    for (const card of content.querySelectorAll('button.flex-col')) {
+      const body = card.children[0], footer = card.children[1];
+      if (!body || !footer || !footer.classList.contains('mt-auto')) continue;
+      const title = text(body.children[0]), info = body.children[1], location = body.children[body.children.length - 1];
+      if (!title || !info || body.children.length < 3) continue;
+      const type = text(info.children[1]), group = text(info.children[0]);
+      const labels = Array.from(footer.children, text);
+      const count = (pattern: RegExp) => Number(labels.find(label => pattern.test(label))?.match(/:\s*(\d+)$/)?.[1] ?? 0);
+      if (!labels.some(label => /^(present|obecność|absence|absent|nieobecność|excused absence|nieobecność usprawiedliwiona|upcoming|przyszłe zajęcia|cancelled|odwołane):\s*\d{1,5}$/i.test(label))) continue;
+      const present = count(/^(present|obecność):/i), absent = count(/^(absence|absent|nieobecność):/i);
+      const excused = count(/^(excused absence|nieobecność usprawiedliwiona):/i), upcoming = count(/^(upcoming|przyszłe zajęcia):/i);
+      rows.push({ title, details: `${type} · ${group}`, meeting: { type, group, date: '', savedDate: text(body.querySelector('.italic') ?? undefined),
+        time: text(location.children[0]), room: text(location.children[1]), upcoming },
+        attendance: { classId: 0, present, absent, excused, cancelled: count(/^(cancelled|odwołane):/i), marked: present + absent + excused, total: null } });
+    }
+  }
+  if (!rows.length || rows.length > 2000) throw new Error('FORMAT');
+  return { kind, rows };
+}
+
 export function localFile(source: Source, input: string, pl: boolean, owner: Document): ResourceData | ServiceData | SavedData {
-  if (input.length > 2000000 || isJson(source) !== /^\s*(?:\[|\{)/.test(input)) throw new Error('FORMAT');
+  const classesHtml = (source === 'attendance' || source === 'assessmentRules') && /^\s*</.test(input);
+  if (input.length > 2000000 || (!classesHtml && isJson(source) !== /^\s*(?:\[|\{)/.test(input))) throw new Error('FORMAT');
   const html = (raw: string) => {
     // Never attach user markup to the live page or load its scripts, images or frames.
     const doc = owner.implementation.createHTMLDocument('');
@@ -57,6 +95,7 @@ export function localFile(source: Source, input: string, pl: boolean, owner: Doc
     if (doc.querySelector('#loginForm,input[type=password]')) throw new Error('FORMAT');
     return doc;
   };
+  if (classesHtml) return savedClasses(source, html(input));
   if (source === 'week') {
     const list = JSON.parse(input);
     const date = list[0]?.date?.slice(0, 10);

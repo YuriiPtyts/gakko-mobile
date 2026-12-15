@@ -22,7 +22,7 @@ export const services: Service[] = [
     read('studiesHistory'), read('resultsReport'), { label: 'gradeHistory', route: '/grades' }, read('curriculum'),
     read('fees'), read('charges'), read('payments'), read('invoice'), read('obligations'),
   ] },
-  { id: 'classes', title: 'myClasses', group: 'student', icon: 'people-outline', destinations: [{ label: 'weeklyTimetable', route: '/timetable' }, read('attendance')] },
+  { id: 'classes', title: 'myClasses', group: 'student', icon: 'people-outline', destinations: [{ label: 'weeklyTimetable', route: '/timetable' }, read('attendance'), read('assessmentRules')] },
   { id: 'petitions', title: 'petitions', group: 'student', icon: 'documents-outline', destinations: [read('petitionManuals'), read('submittedPetitions'), { label: 'archive', reader: 'archivedPetitions' }, read('regulations')] },
   { id: 'appointments', title: 'appointments', group: 'student', icon: 'calendar-outline', destinations: [read('appointmentOffices'), read('currentAppointments'), unavailable('archive')] },
   { id: 'survey', title: 'teachingSurvey', group: 'student', icon: 'clipboard-outline', destinations: [read('teachingSurvey')] },
