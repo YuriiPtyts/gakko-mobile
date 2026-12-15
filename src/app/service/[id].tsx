@@ -19,12 +19,13 @@ export default function ServiceScreen() {
   const label = section === 'profileName' ? 'personalData' : section === 'invoiceParties' ? 'invoice' : section;
   const active = service?.destinations.length === 1 ? service.destinations[0] : service?.destinations.find(d => d.label === label);
   const back = () => {
-    if (section && service) router.dismissTo({ pathname: '/service/[id]', params: { id: service.id } });
+    if (router.canGoBack()) router.back();
+    else if (section && service) router.dismissTo({ pathname: '/service/[id]', params: { id: service.id } });
     else router.dismissTo('/services');
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingRight: 48, borderBottomWidth: 1, borderColor: colors.border }}>
-      <IconButton icon="chevron-back" label={t(section && service ? service.title : 'services')} onPress={back} />
+      <IconButton icon="chevron-back" label={t('back')} onPress={back} />
       <Text accessibilityRole="header" style={[styles.pageTitle, { flex: 1, textAlign: 'center' }]}>{t(service?.title ?? 'services')}</Text>
     </View>
     {active && 'saved' in active ? <SavedSource key={active.saved} source={active.saved} title={t(active.label)} /> :
