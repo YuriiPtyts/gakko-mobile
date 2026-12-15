@@ -26,6 +26,24 @@ test('the hub includes every top-level service in the supplied sidebar, with tra
 
 const html = (source: string) => new JSDOM(source).window.document;
 
+test('personal data shows student numbers and visible fields without masked values or external images', () => {
+  const source = `<main class="kt-content"><span class="kt-widget__username">Example Student</span>
+    <div class="kt-widget__media"><img src="https://example.org/private"></div>
+    <table><tbody><tr><td>Index</td><td>123</td></tr></tbody></table>
+    <div class="kt-widget12__info"><span class="kt-widget12__desc">Pierwsze imię</span><span class="kt-widget12__value">Example</span></div>
+    <div class="kt-widget12__info"><span class="kt-widget12__desc">Numer PESEL</span><span class="kt-widget12__value blurred">private</span></div>
+    <div class="kt-widget12__info"><span class="kt-widget12__desc">Bank account</span><span class="kt-widget12__value">private</span></div></main>`;
+  const { rows } = parseService('personalData', source, false, html);
+  assert.deepEqual(rows.map(r => [r.title, r.details]), [['Example Student',''], ['Index','123'], ['First name','Example'], ['PESEL','Hidden'], ['Bank account','Hidden']]);
+  assert.doesNotMatch(JSON.stringify(rows), /private/);
+});
+
+test('contact form only reads the two designated contact fields', () => {
+  const source = `<main class="kt-content"><div class="form-group"><input disabled type=email value="example@example.org">
+    <input type=number id=phone-number value="123"><input id=deanery-password value="secret"></div></main>`;
+  assert.deepEqual(parseService('contactDetails', source, false, html).rows.map(r => r.details), ['example@example.org', '123']);
+});
+
 test('contact details preserve columns without revealing masked or form values', () => {
   const source = `<main class="kt-content"><table><thead><tr></tr><tr><th>Account</th><th>Recovery</th><th>Email</th></tr></thead>
     <tbody><tr><td>Student</td><td class="blurred">private</td><td>mail@example.org<input value="secret"></td></tr></tbody></table></main>`;

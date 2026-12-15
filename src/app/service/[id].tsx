@@ -16,7 +16,8 @@ export default function ServiceScreen() {
   const { id, section } = useLocalSearchParams<{ id: string; section?: string }>();
   const service = services.find(entry => entry.id === id);
   const { t, language } = useI18n();
-  const active = service?.destinations.length === 1 ? service.destinations[0] : service?.destinations.find(d => d.label === section);
+  const label = section === 'profileName' ? 'personalData' : section === 'invoiceParties' ? 'invoice' : section;
+  const active = service?.destinations.length === 1 ? service.destinations[0] : service?.destinations.find(d => d.label === label);
   const back = () => {
     if (section && service) router.dismissTo({ pathname: '/service/[id]', params: { id: service.id } });
     else router.dismissTo('/services');

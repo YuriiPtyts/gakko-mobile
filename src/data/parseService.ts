@@ -17,6 +17,14 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
     const doc = parseHtml(source);
     if (doc.querySelector('#loginForm,input[type=password]')) throw new Error('SESSION_EXPIRED');
     doc.querySelectorAll('.blurred').forEach(e => e.replaceChildren());
+    doc.querySelectorAll('.modal,[hidden],.kt-hidden,.d-none').forEach(e => e.remove());
+    if (kind === 'contactDetails') {
+      for (const [selector, label] of [['input[type=email][disabled]', pl ? 'Email kontaktowy' : 'Contact email'], ['input#phone-number[type=number]', pl ? 'Numer telefonu' : 'Phone number']]) {
+        const field = doc.querySelector(`.kt-content .form-group ${selector}`);
+        const value = field?.getAttribute('value')?.trim();
+        if (value && !field?.closest('.blurred') && value.length <= 254) add(label, value);
+      }
+    }
     doc.querySelectorAll('script,style,iframe,svg,button,input,select,textarea,.modal,[hidden],.kt-hidden,.d-none,.btn,.kt-user-card-v2__pic').forEach(e => e.remove());
     return doc;
   }
@@ -26,18 +34,42 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
     if (content.querySelector('.alert-danger')) fail();
     if (kind === 'personalData') {
       add(text(content.querySelector('.kt-widget__username')));
+      const src = content.querySelector('.kt-widget__media img')?.getAttribute('src') ?? '';
+      if (src.length <= 300000 && /^data:image\/(png|jpeg);base64,(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(src)) {
+        rows[0].portrait = src.replace(/^data:image\/png;base64,(?=\/9j\/)/, 'data:image/jpeg;base64,');
+      }
+      for (const tr of content.querySelectorAll('table tbody tr')) {
+        const cells = tr.querySelectorAll('td');
+        if (cells.length === 2 && text(cells[0]) && text(cells[1])) add(text(cells[0]), text(cells[1]));
+      }
+      const fields = ['First name', 'Middle name', 'Last name', 'Birth surname', 'Payment account', '', 'PESEL', 'Date of birth', 'Document type', 'Document number', 'Place of birth', 'Citizenship', 'Father’s name', 'Mother’s name'];
+      const polish = ['Pierwsze imię', 'Drugie imię', 'Nazwisko', 'Nazwisko rodowe', 'Indywidualny numer konta bankowego do wpłat', '', 'Numer PESEL', 'Data urodzenia', 'Rodzaj dokumentu', 'Numer dokumentu', 'Miasto urodzenia', 'Obywatelstwo', 'Imię ojca', 'Imię matki'];
+      for (const group of content.querySelectorAll('.kt-widget12__info')) {
+        const label = text(group.querySelector('.kt-widget12__desc'));
+        const value = group.querySelector('.kt-widget12__value');
+        if (!label || !value) continue;
+        const index = polish.indexOf(label);
+        const hidden = value.closest('.blurred') || /bank|account|konto|konta/i.test(label);
+        add(!pl && index >= 0 ? fields[index] : label, hidden ? (pl ? 'Ukryte' : 'Hidden') : text(value) || '—');
+      }
     } else if (kind === 'invoice') {
       for (const card of content.querySelectorAll('.kt-portlet')) {
         if (card.querySelector('.radio-rounded')?.closest('.kt-portlet') === card) add(text(card.querySelector('h3')), text(card.querySelector('.text-muted')));
       }
       if (!rows.length) fail();
     } else {
+      if (kind === 'studiesHistory') {
+        for (const group of content.querySelectorAll('.kt-widget13__item')) {
+          const label = text(group.querySelector('.kt-widget13__desc'));
+          if (label) add(label, text(group.querySelector('.kt-widget13__text')) || '—');
+        }
+      }
       const selector = kind === 'courseList' ? 'table[id^="tab_semester_table_"]' : kind === 'curriculum' ? '#curriculum_table' : 'table';
       const tables = Array.from(content.querySelectorAll<HTMLTableElement>(selector));
       const alert = text(content.querySelector('.alert-text'));
       const empty = (kind === 'issueList' || kind === 'archivedIssues') && /^(brak zgłoszeń do wyświetlenia|no issues to display)[.!]?$/i.test(alert)
         || kind === 'obligations' && /^(brak dokumentów do dostarczenia|no documents to deliver)[.!]?$/i.test(alert);
-      if (!tables.length && !empty) fail();
+      if (!tables.length && !empty && !rows.length) fail();
       for (const table of tables) {
         const headers = Array.from(table.tHead?.rows ?? []).map(row => Array.from(row.cells, text)).find(row => row.length) ?? [];
         const semester = table.closest('.tab-pane')?.id;

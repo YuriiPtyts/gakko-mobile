@@ -13,5 +13,5 @@ export const servicePaths = {
   clearanceSlips: '/apiv2/api/diploma-examination/clearance-slips/student', defenses: '/apiv2/api/diploma-examination/defenses/student',
 } as const;
 export type Reader = keyof typeof servicePaths;
-export type ServiceRow = { title: string; details: string };
+export type ServiceRow = { title: string; details: string; portrait?: string };
 export type ServiceData = { kind: Reader; rows: ServiceRow[] };

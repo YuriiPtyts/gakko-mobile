@@ -17,9 +17,9 @@ export const services: Service[] = [
   { id: 'edux', title: 'edux', group: 'learning', icon: 'book-outline', destinations: [read('courseList'), { label: 'announcements', route: '/announcements' }] },
   { id: 'regulations', title: 'studentRegulations', group: 'learning', icon: 'document-text-outline', destinations: [{ label: 'studentRegulations', document: 'rules' }] },
   { id: 'deanery', title: 'deanery', group: 'student', icon: 'school-outline', destinations: [
-    { label: 'gradeHistory', route: '/grades' }, { label: 'profileName', reader: 'personalData' }, read('contactDetails'), { label: 'studentCard', document: 'card' },
-    read('studiesHistory'), read('resultsReport'), read('curriculum'), read('fees'), read('charges'), read('payments'),
-    { label: 'invoiceParties', reader: 'invoice' }, read('obligations'),
+    read('personalData'), read('contactDetails'), { label: 'studentCard', document: 'card' },
+    read('studiesHistory'), read('resultsReport'), { label: 'gradeHistory', route: '/grades' }, read('curriculum'),
+    read('fees'), read('charges'), read('payments'), read('invoice'), read('obligations'),
   ] },
   { id: 'classes', title: 'myClasses', group: 'student', icon: 'people-outline', destinations: [{ label: 'weeklyTimetable', route: '/timetable' }] },
   { id: 'petitions', title: 'petitions', group: 'student', icon: 'documents-outline', destinations: [read('submittedPetitions'), { label: 'archive', reader: 'archivedPetitions' }, read('regulations')] },

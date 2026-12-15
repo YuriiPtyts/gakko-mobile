@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { colors } from '../theme';
 import { matchesSearch } from '../data/listSearch';
 import { ReadError, type ReadErrorCode } from '../data/ReadOnlyClient';
 import type { Reader, ServiceRow } from '../data/serviceReads';
@@ -33,13 +35,21 @@ function Records({ reader, title }: Props) {
     return () => { active = false; };
   }, [attempt, language, readService, reader]);
   const rows = result?.rows ?? [];
-  const filtered = rows.filter(row => matchesSearch(query, row.title, row.details));
+  const profile = reader === 'personalData' ? rows[0] : undefined;
+  const filtered = rows.filter(row => row !== profile && matchesSearch(query, row.title, row.details));
   return <AcademicListFrame title={title} refreshing={!result} onRefresh={refresh} data={filtered} keyExtractor={(_, index) => String(index)}
     header={<>
-      {(rows.length > 4 || !!query) && <SearchField value={query} onChange={setQuery} label={t('searchRecords')} placeholder={t('searchRecords')} />}
-      <LoadState loading={!result} error={result?.error ?? null} empty={!filtered.length} emptyText={t(rows.length ? 'noFilterResults' : 'noEntries')} retry={refresh} />
+      {profile && <View style={[styles.panel, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
+        {profile.portrait ? <Image accessible={false} source={{ uri: profile.portrait }} style={{ width: 76, height: 96, borderRadius: 4 }} />
+          : <Ionicons accessible={false} name="person-circle-outline" size={54} color={colors.muted} />}
+        <Text selectable style={[styles.pageTitle, { flex: 1 }]}>{profile.title}</Text>
+      </View>}
+      {((!profile && rows.length > 4) || !!query) && <SearchField value={query} onChange={setQuery} label={t('searchRecords')} placeholder={t('searchRecords')} />}
+      <LoadState loading={!result} error={result?.error ?? null} empty={!filtered.length && !profile} emptyText={t(rows.length ? 'noFilterResults' : 'noEntries')} retry={refresh} />
     </>}
-    renderItem={({ item }) => <View style={[styles.panel, styles.gradeRow, { paddingHorizontal: 16, marginTop: 8 }]}>
+    renderItem={({ item }) => profile ? <View style={[styles.panel, styles.divider, { padding: 16, gap: 4 }]}>
+      <Text style={styles.small}>{item.title}</Text><Text selectable style={styles.rowTitle}>{item.details}</Text>
+    </View> : <View style={[styles.panel, styles.gradeRow, { paddingHorizontal: 16, marginTop: 8 }]}>
       <Text selectable style={styles.rowTitle}>{item.title}</Text>
       {!!item.details && <Text selectable style={styles.muted}>{item.details}</Text>}
     </View>} footer={<UpdatedAt time={result?.time ?? null} />} />;

@@ -30,7 +30,9 @@ function validatedData(resource: Operation, data: unknown, weekStart?: string): 
     const rows = [];
     for (const row of data.rows) {
       if (!row || typeof row.title !== 'string' || !row.title || row.title.length > 2000 || typeof row.details !== 'string' || row.details.length > 50000) return null;
-      rows.push({ title: row.title, details: row.details });
+      const { portrait } = row;
+      if (portrait !== undefined && (resource !== 'personalData' || rows.length || typeof portrait !== 'string' || portrait.length > 300000 || !/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(portrait))) return null;
+      rows.push({ title: row.title, details: row.details, ...(portrait ? { portrait } : {}) });
     }
     return { kind: resource as Reader, rows };
   }
