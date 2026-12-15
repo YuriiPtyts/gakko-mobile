@@ -2,7 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { localFile } from '../src/data/localFile.ts';
-import { archiveHtml } from '../src/data/safariArchive.ts';
+import { archiveHtml, universityPage } from '../src/data/safariArchive.ts';
+import { servicePaths, type Reader } from '../src/data/serviceReads.ts';
+
+test('web sign-in only opens GAKKO pages and never sends a user to an API or another host', () => {
+  const home = 'https://gakko.pjwstk.edu.pl/dashboard';
+  assert.equal(universityPage('week'), home);
+  assert.equal(universityPage('grades'), 'https://gakko.pjwstk.edu.pl/deanery/grades-history');
+  for (const [reader, path] of Object.entries(servicePaths)) {
+    const url = new URL(universityPage(reader as Reader));
+    assert.equal(url.origin, new URL(home).origin);
+    assert.equal(url.pathname, path.startsWith('/apiv2/') ? '/dashboard' : path);
+    assert.equal(url.search, '');
+  }
+});
 
 test('Safari binary archives expose only the matching portal page, never subresources', () => {
   // Synthetic binary plist: one HTML main resource and one ignored subresource.

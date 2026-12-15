@@ -6,6 +6,7 @@ import { useGakko } from '../state/GakkoProvider';
 import { colors, fonts } from '../theme';
 import { useI18n } from '../i18n/I18nProvider';
 import LanguagePicker from '../components/LanguagePicker';
+import UniversityLogin from '../components/UniversityLogin';
 
 export default function SettingsScreen() {
   const { t, storageError } = useI18n();
@@ -21,7 +22,7 @@ export default function SettingsScreen() {
       </View>
       <View style={local.section}>
         <Text accessibilityRole="header" style={local.heading}>{t('account')}</Text>
-        <Text style={local.text}>{t(status === 'signing-out' ? 'signingOut' : status === 'logout-error' ? 'logoutFailure' : status === 'ready' ? 'connected' : 'signedOut')}</Text>
+        {Platform.OS === 'web' ? <UniversityLogin /> : <Text style={local.text}>{t(status === 'signing-out' ? 'signingOut' : status === 'logout-error' ? 'logoutFailure' : status === 'ready' ? 'connected' : 'signedOut')}</Text>}
         {Platform.OS !== 'web' && status !== 'signing-out' && (status === 'ready'
           ? <ActionButton label={t('signOut')} secondary onPress={() => Alert.alert(t('signOutTitle'), t('signOutBody'), [
             { text: t('cancel'), style: 'cancel' }, { text: t('confirmSignOut'), style: 'destructive', onPress: signOut },

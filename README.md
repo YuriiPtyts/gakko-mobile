@@ -12,6 +12,8 @@ Rendered with [Pele](https://pele.run/) from [architecture.mmd](docs/architectur
 
 [Open the installed-web-app version](https://gakko-companion.gakko-mobile.workers.dev/) · [Share the QR code](public/share.png)
 
+**Sign in with PJATK** opens an official GAKKO page in a separate tab. Sign in and sign out there. The university does not share the authenticated dashboard with the Cloudflare origin. No account connection is inferred from opening a tab. For live automatic reads, use the native app.
+
 Use Node 22.22.2 or newer in the 22.x series and `npm ci`. Run `npm run build:web` then `node scripts/preview.cjs` to preview at `http://127.0.0.1:8789`. For a permanent HTTPS address run `npx wrangler@4.173.1 login` and `npm run deploy:web` in this folder. This deploys only the exported static files to Cloudflare Workers. In Safari, open the resulting URL → Share → Add to Home Screen → Open as Web App.
 
 **Web is a local reader.** The installed app caches its interface, fonts, public guides and regulations. It cannot inherit PJATK cookies or sign in. For HTML views, use Safari → Share → Options → Web Archive → Done → Save to Files on the corresponding GAKKO page, then **Open saved file** in the matching tab. Standalone HTML also works. The reader accepts binary `.webarchive` files up to 20 MB, with up to 2 MB of main-page HTML, and checks the GAKKO origin and section. Week expects a nonempty Attendance JSON array from one week; API services require the corresponding JSON response. A desktop browser may be needed to obtain JSON. Each view holds its own copy until cleared, unmounted or reloaded. Clearing the view does not delete the original file. Share the QR code, never the saved pages. For live data use the native app.

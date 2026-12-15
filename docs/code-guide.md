@@ -29,6 +29,7 @@
 | `state/GakkoProvider.tsx` | Holds native results in memory, refreshes visited tabs and clears them when the session ends. |
 | `state/GakkoProvider.web.tsx`, `data/localFile.ts` | Replace live requests with a user-selected file parsed in a detached document or as JSON. |
 | `data/safariArchive.ts` | Checks the main page URL, type and size in an iPhone Web Archive, then passes just the HTML to the local reader. |
+| `components/UniversityLogin.web.tsx` | Opens the matching official GAKKO page in a separate tab, without forwarding a referrer or reading the session. |
 | `data/weekDates.ts`, `scheduleDate.ts`, `nextClass.ts`, `freshness.ts`, `state/useClock.ts` | Handle Warsaw dates, stale data and class timing. |
 | `data/listSearch.ts`, `gradeSort.ts`, `browserLinks.ts` | Match accented text, order grades and filter announcement URLs. |
 | `components/AcademicUI.tsx`, `Controls.tsx`, `SearchField.tsx`, `theme.ts` | Share layouts, accessible actions, typography and colors across screens. |
