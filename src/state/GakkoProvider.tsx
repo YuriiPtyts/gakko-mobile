@@ -7,6 +7,7 @@ import UniversitySession from '../session/UniversitySession';
 import type { SessionStatus } from '../session/types';
 import { SessionLifecycle } from '../session/SessionLifecycle';
 import { resourcesToRevalidate } from '../data/freshness';
+import { currentWeek, isWeekStart } from '../data/weekDates';
 
 export type ResourceState<R extends Resource> = { data: DataByResource[R] | null; loading: boolean; error: ReadErrorCode | null; updatedAt: number | null };
 type Resources = { [R in Resource]: ResourceState<R> };
@@ -15,12 +16,14 @@ function emptyResources(): Resources {
     dashboard: { data: null, loading: false, error: null, updatedAt: null },
     grades: { data: null, loading: false, error: null, updatedAt: null },
     announcements: { data: null, loading: false, error: null, updatedAt: null },
+    week: { data: null, loading: false, error: null, updatedAt: null },
   };
 }
 type GakkoState = {
   status: SessionStatus; resources: Resources;
   load: (resource: Resource, force?: boolean) => Promise<void>;
   signIn: () => void; signOut: () => void;
+  weekStart: string; selectWeek: (value: string) => boolean;
 };
 const Context = createContext<GakkoState | null>(null);
 
@@ -48,6 +51,8 @@ export function GakkoProvider({ children }: PropsWithChildren) {
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<'login' | 'logout'>('login');
   const modeRef = useRef(mode);
+  const [weekStart, setWeekStart] = useState(currentWeek);
+  const weekRef = useRef(weekStart);
 
   const changeStatus = useCallback((next: SessionStatus) => {
     if (next === 'ready') return;
@@ -66,17 +71,18 @@ export function GakkoProvider({ children }: PropsWithChildren) {
     const old = cache.current[resource];
     if (old.loading || (old.data && !force)) return;
     const generation = epoch.current;
+    const requestedWeek = weekRef.current;
     cache.current = { ...cache.current, [resource]: { ...old, loading: true, error: null } };
     setResources(cache.current);
     try {
       const client = clientRef.current;
       if (!client) throw new ReadError('NETWORK');
-      const data = await client.read(resource);
-      if (generation !== epoch.current || statusRef.current !== 'ready') return;
+      const data = await client.read(resource, resource === 'week' ? requestedWeek : undefined);
+      if (generation !== epoch.current || statusRef.current !== 'ready' || (resource === 'week' && requestedWeek !== weekRef.current)) return;
       cache.current = { ...cache.current, [resource]: { data, loading: false, error: null, updatedAt: Date.now() } };
       setResources(cache.current);
     } catch (error) {
-      if (generation !== epoch.current) return;
+      if (generation !== epoch.current || (resource === 'week' && requestedWeek !== weekRef.current)) return;
       const code = error instanceof ReadError ? error.code : 'NETWORK';
       if (code === 'SESSION_EXPIRED' || code === 'AUTH_REQUIRED') {
         lifecycle.cancel(); setActive(false); changeStatus('signed-out'); return;
@@ -85,6 +91,17 @@ export function GakkoProvider({ children }: PropsWithChildren) {
       setResources(cache.current);
     }
   }, [changeStatus, lifecycle]);
+
+  const selectWeek = useCallback((value: string) => {
+    if (!isWeekStart(value) || cache.current.week.loading) return false;
+    if (weekRef.current === value) { void load('week', true); return true; }
+    weekRef.current = value;
+    setWeekStart(value);
+    cache.current = { ...cache.current, week: { data: null, loading: false, error: null, updatedAt: null } };
+    setResources(cache.current);
+    void load('week', true);
+    return true;
+  }, [load]);
 
   const onMessage = useCallback((raw: string, url: string) => {
     if (!isPortalUrl(url) || new URL(url).pathname !== '/dashboard' || raw.length > 2000000) return;
@@ -165,7 +182,7 @@ export function GakkoProvider({ children }: PropsWithChildren) {
   }, [changeStatus, lifecycle]);
 
   return (
-    <Context.Provider value={{ status, resources, load, signIn, signOut }}>
+    <Context.Provider value={{ status, resources, load, signIn, signOut, weekStart, selectWeek }}>
       {children}
       {active && <UniversitySession channel={channel} visible={visible} attempt={attempt} mode={mode}
         scriptSinkRef={scriptSinkRef} onMessage={onMessage} onState={onGatewayState} onClose={closeSignIn} />}

@@ -12,7 +12,7 @@ export function parsePortalDocument(document: Document, resource: Resource, orig
     if (!panel) throw new Error('UNSUPPORTED_MARKUP');
     const items = Array.from(panel.querySelectorAll('.kt-widget4__item'));
     const emptyMessage = normalize(text(panel.querySelector('.alert:not(.alert-danger) .alert-text')));
-    if (!items.length && !/brak zajec|nie masz.*zajec|no classes/.test(emptyMessage)) throw new Error('UNSUPPORTED_MARKUP');
+    if (!items.length && !/brak zajec|nie masz.*zajec|no classes|^plan zajec na dzis jest pusty[.!]?$/.test(emptyMessage)) throw new Error('UNSUPPORTED_MARKUP');
     return {
       kind: 'dashboard',
       schedule: items.map(item => {

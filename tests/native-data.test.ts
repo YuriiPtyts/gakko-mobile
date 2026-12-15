@@ -84,3 +84,13 @@ test('explicit empty-state messages remain legitimate empty academic data', t =>
   assert.deepEqual(parsePortalDocument(timetable.window.document, 'dashboard'), { kind: 'dashboard', schedule: [] });
   assert.deepEqual(parsePortalDocument(announcements.window.document, 'announcements'), { kind: 'announcements', announcements: [] });
 });
+
+test('the live empty-day message is valid data, not unsupported markup', t => {
+  const dom = new JSDOM(`<div class="kt-content"><div class="kt-portlet">
+    <h3 class="kt-portlet__head-title">Plan zajęć na dziś</h3>
+    <div class="kt-portlet__body"><div class="alert alert-secondary"><div class="alert-icon"></div>
+      <div class="alert-text">Plan zajęć na dziś jest pusty</div>
+    </div></div></div></div>`);
+  t.after(() => dom.window.close());
+  assert.deepEqual(parsePortalDocument(dom.window.document, 'dashboard'), { kind: 'dashboard', schedule: [] });
+});

@@ -1,12 +1,15 @@
-import { PORTAL_PARSER_SOURCE } from './parserSource.generated.ts';
+import { PORTAL_PARSER_SOURCE, WEEKLY_PARSER_SOURCE } from './parserSource.generated.ts';
 import { isPortalUrl } from '../portal/policy.ts';
 import type { DataByResource, Resource, ResourceData } from './models.ts';
 import { safeBrowserUrl } from './browserLinks.ts';
+import { isWeekStart } from './weekDates.ts';
+import { parseWeeklyTimetable } from './parseWeeklyTimetable.ts';
 
 const ROUTES = {
   dashboard: '/dashboard',
   grades: '/deanery/grades-history',
   announcements: '/edux/general-announcements',
+  week: '/apiv2/api/attendance/student/week',
 } as const;
 
 export type ReadErrorCode = 'AUTH_REQUIRED' | 'SESSION_EXPIRED' | 'NETWORK' | 'PARSER_ERROR' | 'UNSUPPORTED_MARKUP' | 'HTTP_ERROR' | 'RESPONSE_TOO_LARGE' | 'TIMEOUT';
@@ -15,8 +18,17 @@ export class ReadError extends Error {
   constructor(code: ReadErrorCode) { super(code); this.code = code; }
 }
 
-function validatedData(resource: Resource, data: unknown): ResourceData | null {
+function validatedData(resource: Resource, data: unknown, weekStart?: string): ResourceData | null {
   if (!data || typeof data !== 'object' || !('kind' in data) || data.kind !== resource) return null;
+  if (resource === 'week') {
+    const record = data as Record<string, unknown>;
+    if (!isWeekStart(weekStart) || record.weekStart !== weekStart || !Array.isArray(record.lessons) || record.lessons.length > 1000) return null;
+    return parseWeeklyTimetable(record.lessons.map(row => {
+      if (!row || typeof row !== 'object') throw new ReadError('UNSUPPORTED_MARKUP');
+      return { date: `${row.date}T00:00:00`, subjectName: row.course, subjectCode: row.code, startTime: row.start, endTime: row.end,
+        room: row.room, groupName: row.group, classType: row.classType, isRemote: row.remote };
+    }), weekStart);
+  }
   const field = resource === 'dashboard' ? 'schedule' : resource === 'grades' ? 'grades' : 'announcements';
   if (!(field in data)) return null;
   const rows = (data as Record<string, unknown>)[field];
@@ -41,8 +53,10 @@ function validatedData(resource: Resource, data: unknown): ResourceData | null {
   return { kind: resource, [field]: clean } as ResourceData;
 }
 
-export function readScript(resource: Resource, id: number, channel: string): string {
+export function readScript(resource: Resource, id: number, channel: string, weekStart?: string): string {
   if (!Object.hasOwn(ROUTES, resource)) throw new ReadError('UNSUPPORTED_MARKUP');
+  if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) throw new ReadError('UNSUPPORTED_MARKUP');
+  const path = resource === 'week' ? `${ROUTES.week}?weekStartDate=${weekStart}` : ROUTES[resource];
   return `void (async () => {
     if (!['https://gakko.pjwstk.edu.pl','https://gakko.pja.edu.pl'].includes(location.origin) || location.pathname !== '/dashboard') return;
     const channel = ${JSON.stringify(channel)};
@@ -53,7 +67,7 @@ export function readScript(resource: Resource, id: number, channel: string): str
     const timer = setTimeout(() => controller.abort(), 15000);
     let phase = 'request';
     try {
-      const response = await fetch(${JSON.stringify(ROUTES[resource])}, {
+      const response = await fetch(${JSON.stringify(path)}, {
         method:'GET', credentials:'same-origin', redirect:'manual', cache:'no-store', signal:controller.signal
       });
       if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
@@ -64,6 +78,11 @@ export function readScript(resource: Resource, id: number, channel: string): str
       const html = await response.text();
       if (html.length > 2000000) { send({ok:false, error:'RESPONSE_TOO_LARGE'}); return; }
       phase = 'parse';
+      if (resource === 'week') {
+        if (/^\\s*</.test(html)) { send({ok:false, error:'SESSION_EXPIRED'}); return; }
+        const parseWeek = ${WEEKLY_PARSER_SOURCE};
+        send({ok:true, data:parseWeek(JSON.parse(html), ${JSON.stringify(weekStart)})}); return;
+      }
       const document = new DOMParser().parseFromString(html, 'text/html');
       if (document.querySelector('input[type="password"], #loginForm')) { send({ok:false, error:'SESSION_EXPIRED'}); return; }
       const parse = ${PORTAL_PARSER_SOURCE};
@@ -77,6 +96,7 @@ export function readScript(resource: Resource, id: number, channel: string): str
 
 type Pending = {
   resource: Resource;
+  weekStart?: string;
   resolve: (value: ResourceData) => void;
   reject: (error: ReadError) => void;
   timer: ReturnType<typeof setTimeout>;
@@ -98,14 +118,15 @@ export class ReadOnlyClient {
     this.pending.clear();
   }
 
-  read<R extends Resource>(resource: R): Promise<DataByResource[R]> {
+  read<R extends Resource>(resource: R, weekStart?: string): Promise<DataByResource[R]> {
     if (!this.connected) return Promise.reject(new ReadError('AUTH_REQUIRED'));
     if (!Object.hasOwn(ROUTES, resource)) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
+    if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
     return new Promise<ResourceData>((resolve, reject) => {
       const id = ++this.sequence;
       const timer = setTimeout(() => { this.pending.delete(id); reject(new ReadError('TIMEOUT')); }, 20000);
-      this.pending.set(id, { resource, resolve, reject, timer });
-      try { this.send(readScript(resource, id, this.channel)); }
+      this.pending.set(id, { resource, weekStart, resolve, reject, timer });
+      try { this.send(readScript(resource, id, this.channel, weekStart)); }
       catch { clearTimeout(timer); this.pending.delete(id); reject(new ReadError('NETWORK')); }
     }) as Promise<DataByResource[R]>;
   }
@@ -117,7 +138,7 @@ export class ReadOnlyClient {
       if (message?.channel !== this.channel || message.type !== 'response') return false;
       const entry = this.pending.get(message.id);
       if (!entry || entry.resource !== message.resource) return false;
-      const data = message.ok === true ? validatedData(entry.resource, message.data) : null;
+      const data = message.ok === true ? validatedData(entry.resource, message.data, entry.weekStart) : null;
       const errors: ReadErrorCode[] = ['SESSION_EXPIRED', 'NETWORK', 'TIMEOUT', 'PARSER_ERROR', 'UNSUPPORTED_MARKUP', 'HTTP_ERROR', 'RESPONSE_TOO_LARGE'];
       if (message.ok === true && !data) return false;
       if (message.ok !== true && (message.ok !== false || !errors.includes(message.error))) return false;
