@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { AcademicFrame, Panel, LoadState, UpdatedAt, styles } from '../../components/AcademicUI';
-import { useResource } from '../../state/GakkoProvider';
+import { useResource, withSource } from '../../state/GakkoProvider';
 import { colors, fonts } from '../../theme';
 import { useI18n } from '../../i18n/I18nProvider';
 import { keyedRecords, matchesSearch } from '../../data/listSearch';
 import SearchField from '../../components/SearchField';
 import BrowserLink from '../../components/BrowserLink';
 
-export default function AnnouncementsScreen() {
+export default withSource('announcements', 'generalAnnouncements', AnnouncementsScreen);
+function AnnouncementsScreen() {
   const { t, locale } = useI18n();
   const state = useResource('announcements');
   const [expanded, setExpanded] = useState<string | null>(null);

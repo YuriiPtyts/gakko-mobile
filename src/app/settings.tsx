@@ -32,7 +32,7 @@ export default function SettingsScreen() {
         <Text accessibilityRole="header" style={local.heading}>{t('readOnly')}</Text>
         <Text style={local.text}>{t('readOnlyDescription')}</Text>
       </View>
-      <Text style={local.text}>{t('privacy')}</Text>
+      <Text style={local.text}>{t(Platform.OS === 'web' ? 'webPreview' : 'privacy')}</Text>
       <Text style={local.note}>{t('unofficial')}</Text>
     </ScrollView>
   </SafeAreaView>;

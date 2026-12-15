@@ -5,7 +5,7 @@ import type { Reader } from './serviceReads.ts';
 
 export type Destination = { label: MessageKey } & (
   { route: '/' | '/timetable' | '/grades' | '/announcements' } | { reader: Reader } |
-  { unavailable: 'noReader' | 'separateAccess' } | { document: 'rules' }
+  { unavailable: 'noReader' | 'separateAccess' } | { document: 'rules' | 'guide' | 'card' }
 );
 type Service = { id: string; title: MessageKey; group: 'home' | 'learning' | 'student' | 'remaining'; icon: ComponentProps<typeof Ionicons>['name']; destinations: Destination[] };
 const read = (reader: Reader & MessageKey): Destination => ({ reader, label: reader });
@@ -13,11 +13,11 @@ const unavailable = (label: MessageKey, separate = false): Destination => ({ lab
 
 export const services: Service[] = [
   { id: 'dashboard', title: 'dashboard', group: 'home', icon: 'grid-outline', destinations: [{ label: 'dashboard', route: '/' }] },
-  { id: 'bonsai', title: 'bonsai', group: 'home', icon: 'sparkles-outline', destinations: [unavailable('bonsai')] },
+  { id: 'bonsai', title: 'bonsai', group: 'home', icon: 'sparkles-outline', destinations: [{ label: 'localGuide', document: 'guide' }] },
   { id: 'edux', title: 'edux', group: 'learning', icon: 'book-outline', destinations: [read('courseList'), { label: 'announcements', route: '/announcements' }] },
   { id: 'regulations', title: 'studentRegulations', group: 'learning', icon: 'document-text-outline', destinations: [{ label: 'studentRegulations', document: 'rules' }] },
   { id: 'deanery', title: 'deanery', group: 'student', icon: 'school-outline', destinations: [
-    { label: 'gradeHistory', route: '/grades' }, { label: 'profileName', reader: 'personalData' }, read('contactDetails'), unavailable('studentCard'),
+    { label: 'gradeHistory', route: '/grades' }, { label: 'profileName', reader: 'personalData' }, read('contactDetails'), { label: 'studentCard', document: 'card' },
     read('studiesHistory'), read('resultsReport'), read('curriculum'), read('fees'), read('charges'), read('payments'),
     { label: 'invoiceParties', reader: 'invoice' }, read('obligations'),
   ] },

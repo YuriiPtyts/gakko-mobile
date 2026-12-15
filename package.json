@@ -24,6 +24,7 @@
     "react-native-webview": "14.0.1"
   },
   "devDependencies": {
+    "pele": "1.13.0",
     "@types/jsdom": "^30.0.0",
     "@types/react": "~19.3.0",
     "jsdom": "^31.3.0",
@@ -34,6 +35,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build:web": "expo export --platform web && node scripts/web-build.cjs",
+    "deploy:web": "npm run build:web && npx wrangler@4.173.1 deploy",
+    "graph": "node scripts/graph.mjs",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",

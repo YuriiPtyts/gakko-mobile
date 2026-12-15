@@ -32,6 +32,7 @@ export default function ServicesScreen() {
           }}>
           <Ionicons name={service.icon} color={colors.muted} size={22} accessible={false} aria-hidden />
           <Text style={local.label}>{t(service.title)}</Text>
+          {service.id === 'bonsai' && <Text style={styles.small}>{t('guide')}</Text>}
           {service.destinations.every(d => 'unavailable' in d) && <Text style={styles.small}>{t('unavailable')}</Text>}
           <Ionicons name="chevron-forward" color={colors.muted} size={16} accessible={false} aria-hidden />
         </Pressable>)}</View>

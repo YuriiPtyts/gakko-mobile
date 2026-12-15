@@ -28,6 +28,7 @@ function ApplicationLayout() {
         headerRight: () => <IconButton icon="close-outline" label={t('close')} onPress={() => router.dismissTo('/')} />,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="service/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ title: t('accountPrivacy'), presentation: 'modal', headerBackVisible: false, headerLeft: () => null }} />
       </Stack>
     </GakkoProvider>

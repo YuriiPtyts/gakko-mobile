@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AcademicFrame, Panel, LoadState, LessonRow, UpdatedAt, styles } from '../../components/AcademicUI';
 import { ActionButton, IconButton } from '../../components/Controls';
 import NextClass from '../../components/NextClass';
-import { useGakko, useResource } from '../../state/GakkoProvider';
+import { useGakko, useResource, withSource } from '../../state/GakkoProvider';
 import { useClock } from '../../state/useClock';
 import { addDays, currentWeek, formatDay, warsawDate } from '../../data/weekDates';
 import { useI18n } from '../../i18n/I18nProvider';
 import { colors, fonts } from '../../theme';
 
-export default function TimetableScreen() {
+export default withSource('week', 'weeklyTimetable', TimetableScreen);
+function TimetableScreen() {
   const { t, locale } = useI18n();
   const { weekStart, selectWeek } = useGakko();
   const state = useResource('week');
@@ -26,11 +27,11 @@ export default function TimetableScreen() {
     details: [lesson.classType, lesson.remote ? t('remoteClass') : lesson.room, lesson.group].filter(Boolean).join(' · ') }));
   return <AcademicFrame title={t('weeklyTimetable')} refreshing={state.loading} onRefresh={state.refresh}>
     <View style={local.weekBar}>
-      <IconButton icon="chevron-back" label={t('previousWeek')} disabled={state.loading} onPress={() => moveWeek(addDays(weekStart, -7))} />
+      {Platform.OS !== 'web' && <IconButton icon="chevron-back" label={t('previousWeek')} disabled={state.loading} onPress={() => moveWeek(addDays(weekStart, -7))} />}
       <Text style={local.range}>{formatDay(weekStart, locale, { day: 'numeric', month: 'short' })} – {formatDay(addDays(weekStart, 6), locale, { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
-      <IconButton icon="chevron-forward" label={t('nextWeek')} disabled={state.loading} onPress={() => moveWeek(addDays(weekStart, 7))} />
+      {Platform.OS !== 'web' && <IconButton icon="chevron-forward" label={t('nextWeek')} disabled={state.loading} onPress={() => moveWeek(addDays(weekStart, 7))} />}
     </View>
-    <ActionButton secondary label={t('thisWeek')} disabled={state.loading} onPress={() => { moveWeek(currentWeek(now)); setSelected(today); }} />
+    {Platform.OS !== 'web' && <ActionButton secondary label={t('thisWeek')} disabled={state.loading} onPress={() => { moveWeek(currentWeek(now)); setSelected(today); }} />}
     <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={local.days}>
       {dates.map(date => <Pressable key={date} accessibilityRole="button" accessibilityLabel={weekLessons ? t('dayClassesLabel', { date: formatDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), count: weekLessons.filter(lesson => lesson.date === date).length }) : formatDay(date, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         accessibilityState={{ selected: day === date }} onPress={() => setSelected(date)}

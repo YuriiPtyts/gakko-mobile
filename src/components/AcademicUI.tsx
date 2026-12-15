@@ -15,7 +15,7 @@ export function AcademicFrame({ title, children, refreshing, onRefresh }: PropsW
   const { status, signIn, signOut } = useGakko();
   const { t } = useI18n();
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
-    refreshControl={status === 'ready' ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined}>
+    refreshControl={status === 'ready' && Platform.OS !== 'web' ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined}>
     <AcademicHeading title={title} refreshing={refreshing} onRefresh={onRefresh} />
     {status === 'checking' || status === 'signing-out' ? <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.muted}>{t(status === 'signing-out' ? 'signingOut' : 'connecting')}</Text></View>
       : status !== 'ready' ? <View style={styles.panel}>
@@ -32,7 +32,7 @@ function AcademicHeading({ title, refreshing, onRefresh }: { title: string; refr
   const { t } = useI18n();
   return <View style={styles.pageHeader}>
     <Text accessibilityRole="header" style={styles.pageTitle}>{title}</Text>
-    {status === 'ready' && <ActionButton secondary label={t(refreshing ? 'refreshing' : 'refresh')} disabled={refreshing} onPress={onRefresh} />}
+    {status === 'ready' && Platform.OS !== 'web' && <ActionButton secondary label={t(refreshing ? 'refreshing' : 'refresh')} disabled={refreshing} onPress={onRefresh} />}
   </View>;
 }
 
@@ -45,7 +45,7 @@ export function AcademicListFrame<T>({ title, refreshing, onRefresh, data, rende
   if (status !== 'ready') return <AcademicFrame title={title} refreshing={refreshing} onRefresh={onRefresh} />;
   return <FlatList style={styles.screen} contentContainerStyle={[styles.content, { gap: 0 }]} data={data} renderItem={renderItem}
     keyExtractor={keyExtractor} extraData={extraData} keyboardShouldPersistTaps="handled" initialNumToRender={12} maxToRenderPerBatch={12} windowSize={7}
-    removeClippedSubviews={false} refreshing={refreshing} onRefresh={onRefresh}
+    removeClippedSubviews={false} refreshing={refreshing} onRefresh={Platform.OS === 'web' ? undefined : onRefresh}
     ListHeaderComponent={<View style={{ gap: 16 }}><AcademicHeading title={title} refreshing={refreshing} onRefresh={onRefresh} />{header}</View>}
     ListFooterComponent={<View style={{ paddingTop: 16 }}>{footer}</View>} />;
 }
@@ -102,7 +102,7 @@ export function GradeRow({ grade, expanded = false, onPress, last = false }: { g
 
 export function UpdatedAt({ time }: { time: number | null }) {
   const { t, locale } = useI18n();
-  return time !== null ? <Text style={styles.updated}>{t('updatedAt', { time: formatUpdatedTime(time, locale) })}</Text> : null;
+  return time !== null && Platform.OS !== 'web' ? <Text style={styles.updated}>{t('updatedAt', { time: formatUpdatedTime(time, locale) })}</Text> : null;
 }
 
 export const styles = StyleSheet.create({

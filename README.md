@@ -2,6 +2,18 @@
 
 Unofficial **native React Native / Expo** reader for PJATK. Dashboard, timetable, grades and announcements are React Native screens, not pages displayed inside a browser.
 
+## How it works
+
+![Native GAKKO reads and local web imports feed the same screens](docs/architecture.svg)
+
+Rendered with [Pele](https://pele.run/) from [architecture.mmd](docs/architecture.mmd). Run `npm run graph` to rebuild it. [Short code guide](docs/code-guide.md).
+
+## Cloudflare web app
+
+Use Node 22.22.2 or newer in the 22.x series and `npm ci`. Run `npm run build:web` then `node scripts/preview.cjs` to preview at `http://127.0.0.1:8789`. For a permanent HTTPS address run `npx wrangler@4.173.1 login` and `npm run deploy:web` in this folder. This deploys only the exported static files to Cloudflare Workers. In Safari, open the resulting URL → Share → Add to Home Screen → Open as Web App.
+
+**Web is a local reader.** The installed app caches its interface, fonts, public guides and regulations. It cannot inherit PJATK cookies or sign in. To read a personal page, save the corresponding GAKKO page as HTML (not PDF or Web Archive), transfer it privately to Files, then select **Open saved file** on the matching tab. Week expects a nonempty Attendance JSON array from one week; API services require the corresponding JSON response. A desktop browser may be needed to obtain these files. Each view holds its own copy until cleared, unmounted or reloaded. Clearing the view does not delete the original file. For live data use the native app.
+
 ## Run
 
 ```sh
@@ -22,7 +34,8 @@ For standalone builds, use the existing `eas.json` profiles, your own Expo proje
 - **Ogłoszenia:** search titles, authors and full announcement text, then expand and select readable text inline. Real HTTPS links/attachment URLs in the announcement become explicit browser handoffs with a visible destination host. Native handoffs require confirmation. Unsafe schemes, credential-bearing/auth-action URLs and placeholder links are excluded. No attachment download or credentials are transferred by the app; the browser may need its own sign-in. Pagination is not implemented. Both searches work locally, without uploading queries.
 - **Konto i prywatność:** session status and university sign-out.
 - **Services / More:** all 18 sidebar sections, searchable in English/Polish, with no external service links. Native readers cover EDUx courses, profile name, unmasked contact details, study history, curriculum, results, balances/charges/payments, invoice parties, obligations, petitions (first 10 per list), petition rules, current appointments, pending surveys, internship progress, diploma lists and helpdesk. The four-page Polish distance-learning regulations are a text snapshot of `/docs/regulamin_dla_studentw_wmtko.pdf` from 15 December 2026.
-- **Unavailable:** BonsAI, mobility applications, software, email, Suggester, recruitment, student card, appointment archive and separate general/group schedules. These lack a verified GET reader or require separate access. Some readers (including surveys, appointments and diploma lists) were verified live only with empty results. No forms, chat, test launches, payment actions or submissions.
+- **Guides:** BonsAI opens a local guide search, and Student card explains activation, renewal and physical cards. These do not connect to live chat, show ID status or activate an ID. Sources: [PJATK student information](https://pja.edu.pl/dla-studenta/) and [PJATK GAKKO guide](https://bss.pja.edu.pl/en/docs/students/gakko/).
+- **Unavailable:** mobility applications, software, email, Suggester, recruitment, appointment archive and separate general/group schedules. Some readers (including surveys, appointments and diploma lists) were verified live only with empty results. No forms, chat, test launches, payment actions or submissions.
 
 **English / Polski:** choose the interface language in **Account & privacy → Language**. The saved choice takes precedence over the runtime locale (Polish for `pl`, English otherwise). Only `en` or `pl` is stored locally, using Expo SQLite key-value storage on native and localStorage in the web preview. If storage fails, the interface still switches and reports that the choice is session-only. Dates use the chosen language and Warsaw time. University records, passwords and session tokens are never saved in this preference store, translated or changed. SDK 58's Expo Go includes the default SQLite module; custom native configurations require a development build.
 
@@ -47,7 +60,7 @@ The main tabs use these verified operations:
 
 University sign-in and explicit sign-out (`/Account/Logout`) are the authentication exceptions to the read-only content policy. Account changes and session expiry clear in-memory academic records and reject pending requests. Remote sign-out is confirmed by a read-only session check; offline/failed logout is reported as unconfirmed, not successful. Every app launch requires an explicit sign-in tap, so a retained cookie after an interrupted logout never restores private data automatically. Closing sign-in cancels the attempt. WebView owns university cookies; the app does not persist academic records or collect analytics.
 
-`npm run web` renders the native layouts on the web, with an explicit sign-in limitation. Browser GAKKO sessions cannot be imported into the mobile app or this web preview. No fake grades or timetable entries are bundled into normal app screens.
+`npm run web` starts the web reader in development. Use the exported build for installation and offline support. No fake grades or timetable entries are bundled into app screens.
 
 ## Verification
 

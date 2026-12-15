@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AcademicListFrame, Panel, LoadState, GradeRow, UpdatedAt } from '../../components/AcademicUI';
-import { useResource } from '../../state/GakkoProvider';
+import { useResource, withSource } from '../../state/GakkoProvider';
 import { colors, fonts } from '../../theme';
 import { useI18n } from '../../i18n/I18nProvider';
 import { keyedRecords, matchesSearch } from '../../data/listSearch';
@@ -9,7 +9,8 @@ import SearchField from '../../components/SearchField';
 import { ActionButton } from '../../components/Controls';
 import { sortGrades, type GradeSort } from '../../data/gradeSort';
 
-export default function GradesScreen() {
+export default withSource('grades', 'gradeHistory', GradesScreen);
+function GradesScreen() {
   const { t, locale } = useI18n();
   const state = useResource('grades');
   const [query, setQuery] = useState('');

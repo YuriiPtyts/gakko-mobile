@@ -1,0 +1,14 @@
+flowchart TD
+  A[Official PJATK sign-in] --> B[Native session WebView]
+  B --> C[Allowlisted GAKKO reads]
+  C --> D[HTML and JSON parsers]
+  W[Cloudflare static app] --> F[Local file picker]
+  F --> D
+  D --> E[In-memory records]
+  E --> H[Home and Week]
+  E --> G[Grades and notices]
+  E --> S[Service readers]
+  L[Language preference] --> U[English and Polish UI]
+  U --> H
+  U --> G
+  U --> S

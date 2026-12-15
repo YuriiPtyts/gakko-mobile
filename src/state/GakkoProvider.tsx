@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import { ReadError, ReadOnlyClient, type ReadErrorCode } from '../data/ReadOnlyClient';
 import type { DataByResource, Resource } from '../data/models';
 import type { Reader, ServiceData } from '../data/serviceReads';
+import type { MessageKey } from '../i18n/messages';
 import { isPortalUrl } from '../portal/policy';
 import UniversitySession from '../session/UniversitySession';
 import type { SessionStatus } from '../session/types';
@@ -28,6 +29,10 @@ type GakkoState = {
   weekStart: string; selectWeek: (value: string) => boolean;
 };
 const Context = createContext<GakkoState | null>(null);
+
+/** The native session already supplies data. The web module gates each screen on a local file. */
+export function withSource(resource: Resource, title: MessageKey, Screen: React.ComponentType) { return Screen; }
+export function ServiceSource({ children }: PropsWithChildren<{ reader: Reader; title: string }>) { return children; }
 
 export function GakkoProvider({ children }: PropsWithChildren) {
   const scriptSinkRef = useRef<((script: string) => void) | null>(null);

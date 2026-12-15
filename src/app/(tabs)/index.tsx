@@ -8,7 +8,7 @@ import NextClass from '../../components/NextClass';
 import type { FeedItem } from '../../data/models';
 import { scheduleDate } from '../../data/scheduleDate';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useResource } from '../../state/GakkoProvider';
+import { useResource, withSource } from '../../state/GakkoProvider';
 import { useClock } from '../../state/useClock';
 import { colors } from '../../theme';
 
@@ -36,7 +36,8 @@ function FeedRows({ items, empty }: { items?: FeedItem[]; empty: string }) {
   {items.length > limit && <ActionButton secondary label={t('moreRows')} onPress={() => setLimit(limit + 10)} />}</>;
 }
 
-export default function DashboardScreen() {
+export default withSource('dashboard', 'dashboard', DashboardScreen);
+function DashboardScreen() {
   const { t, locale } = useI18n();
   const now = useClock();
   const dashboard = useResource('dashboard');
