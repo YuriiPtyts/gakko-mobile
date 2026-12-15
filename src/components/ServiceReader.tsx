@@ -10,6 +10,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useGakko } from '../state/GakkoProvider';
 import { AcademicFrame, AcademicListFrame, LoadState, styles, UpdatedAt } from './AcademicUI';
 import SearchField from './SearchField';
+import AttendanceCard from './AttendanceCard';
 
 type Props = { reader: Reader; title: string };
 
@@ -41,6 +42,7 @@ function Records({ reader, title }: Props) {
   const filtered = rows.filter(row => row !== profile && matchesSearch(query, row.title, row.details));
   return <AcademicListFrame title={title} refreshing={!result} onRefresh={refresh} data={filtered} keyExtractor={(_, index) => String(index)}
     header={<>
+      {rows[0]?.attendance && <Text style={styles.muted}>{t('attendanceBasis')}</Text>}
       {profile && <View style={[styles.panel, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
         {profile.portrait ? <Image accessible={false} source={{ uri: profile.portrait }} style={{ width: 76, height: 96, borderRadius: 4 }} />
           : <Ionicons accessible={false} name="person-circle-outline" size={54} color={colors.muted} />}
@@ -49,7 +51,7 @@ function Records({ reader, title }: Props) {
       {((!profile && rows.length > 4) || !!query) && <SearchField value={query} onChange={setQuery} label={t('searchRecords')} placeholder={t('searchRecords')} />}
       <LoadState loading={!result} error={result?.error ?? null} empty={!filtered.length && !profile} emptyText={t(rows.length ? 'noFilterResults' : 'noEntries')} retry={refresh} />
     </>}
-    renderItem={({ item }) => profile ? <View style={[styles.panel, styles.divider, { padding: 16, gap: 4 }]}>
+    renderItem={({ item }) => item.attendance ? <AttendanceCard item={item} expanded={expanded === item} toggle={() => setExpanded(current => current === item ? null : item)} /> : profile ? <View style={[styles.panel, styles.divider, { padding: 16, gap: 4 }]}>
       <Text style={styles.small}>{item.title}</Text><Text selectable style={styles.rowTitle}>{item.details}</Text>
     </View> : reader === 'petitionManuals' && item.details ? <View style={[styles.panel, { paddingHorizontal: 16, marginTop: 8 }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === item }}

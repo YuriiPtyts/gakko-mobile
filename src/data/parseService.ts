@@ -99,7 +99,31 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
   }
   const data = JSON.parse(body);
   if (!data || typeof data !== 'object') fail();
-  if (kind === 'petitionManuals') {
+  if (kind === 'attendance') {
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        const { classId, markedMeetings: marked, totalMeetings: total, absentCount: absent, excusedCount: excused, cancelledCount: cancelled } = item;
+        if (![classId, marked, total, absent, excused, cancelled].every(n => Number.isSafeInteger(n) && n >= 0)
+            || !classId || marked > total || absent + excused > marked) fail();
+        add(string(item.subjectName), [string(item.subjectCode), string(item.classType), string(item.groupName)].filter(Boolean).join(' · '));
+        // GAKKO includes late arrivals among attended meetings. Unmarked classes are not absences.
+        rows[rows.length - 1].attendance = { classId, present: marked - absent - excused, absent, excused, cancelled, marked, total };
+      }
+    } else {
+      if (!Array.isArray(data.records)) fail();
+      for (const record of data.records) {
+        const date = string(record.date);
+        const start = string(record.startTime);
+        const end = string(record.endTime);
+        if (!/^\d{4}-\d\d-\d\dT00:00:00$/.test(date) || ![start,end].every(t => /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(t))) fail();
+        const status = record.statusId;
+        const label = status == null ? (pl ? 'Nie zaznaczono' : 'Not marked')
+          : status === 1 ? (pl ? 'Obecność' : 'Present') : status === 2 ? (pl ? 'Nieobecność' : 'Absent')
+          : status === 4 ? (pl ? 'Obecność (spóźnienie)' : 'Present (late)') : (pl ? 'Inny status w GAKKO' : 'Other GAKKO status');
+        add(`${date.slice(0, 10)} · ${start.slice(0, 5)}–${end.slice(0, 5)}`, label);
+      }
+    }
+  } else if (kind === 'petitionManuals') {
     if (!Array.isArray(data.manuals)) fail();
     for (const item of data.manuals) {
       if (typeof item.visible !== 'boolean') fail();

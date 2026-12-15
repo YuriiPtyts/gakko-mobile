@@ -42,13 +42,14 @@ function FileView({ source, title, children }: PropsWithChildren<{ source: Sourc
   </Context.Provider>;
   return <ScrollView style={{ backgroundColor: colors.background, flex: 1 }} contentContainerStyle={{ maxWidth: 720, width: '100%', alignSelf: 'center', padding: 16, gap: 16 }}>
     <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: 18, color: colors.text }}>{title}</Text>
+    {source === 'week' && <ActionButton secondary label={t('attendance')} onPress={() => router.push('/service/classes?section=attendance')} />}
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 10 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, color: colors.text, fontSize: 16 }}>{t('account')}</Text>
       <UniversityLogin source={source} />
     </View>
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 16 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, color: colors.text, fontSize: 16 }}>{t('localCopy')}</Text>
-      <Text style={label}>{t(json ? 'importJson' : 'importHtml')}</Text>
+      <Text style={label}>{t(source === 'attendance' ? 'attendanceImport' : json ? 'importJson' : 'importHtml')}</Text>
       <input type="file" hidden ref={input} accept={json ? '.json,application/json' : '.html,.htm,.webarchive,text/html,application/x-webarchive'} onChange={event => {
         const file = event.target.files?.[0]; event.target.value = ''; if (file) void open(file);
       }} />

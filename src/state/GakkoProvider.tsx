@@ -25,7 +25,7 @@ function emptyResources(): Resources {
 type GakkoState = {
   status: SessionStatus; resources: Resources;
   load: (resource: Resource, force?: boolean) => Promise<void>;
-  readService: (reader: Reader, polish: boolean) => Promise<ServiceData>;
+  readService: (reader: Reader, polish: boolean, classId?: number) => Promise<ServiceData>;
   signIn: () => void; signOut: () => void;
   weekStart: string; selectWeek: (value: string) => boolean;
 };
@@ -101,11 +101,11 @@ export function GakkoProvider({ children }: PropsWithChildren) {
     }
   }, [changeStatus, lifecycle]);
 
-  const readService = useCallback(async (reader: Reader, polish: boolean) => {
+  const readService = useCallback(async (reader: Reader, polish: boolean, classId?: number) => {
     if (statusRef.current !== 'ready' || !clientRef.current) throw new ReadError('AUTH_REQUIRED');
     const generation = epoch.current;
     try {
-      const result = await clientRef.current.read(reader, undefined, polish);
+      const result = await clientRef.current.read(reader, undefined, polish, classId);
       if (generation !== epoch.current) throw new ReadError('AUTH_REQUIRED');
       return result;
     } catch (error) {

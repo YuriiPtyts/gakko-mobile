@@ -32,7 +32,12 @@ function validatedData(resource: Operation, data: unknown, weekStart?: string): 
       if (!row || typeof row.title !== 'string' || !row.title || row.title.length > 2000 || typeof row.details !== 'string' || row.details.length > 50000) return null;
       const { portrait } = row;
       if (portrait !== undefined && (resource !== 'personalData' || rows.length || typeof portrait !== 'string' || portrait.length > 300000 || !/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(portrait))) return null;
-      rows.push({ title: row.title, details: row.details, ...(portrait ? { portrait } : {}) });
+      if (resource === 'attendance' && row.attendance) {
+        const { classId, present, absent, excused, cancelled, marked, total } = row.attendance;
+        if (![classId, present, absent, excused, cancelled, marked, total].every(n => Number.isSafeInteger(n) && n >= 0)
+          || !classId || present + absent + excused !== marked || marked > total) return null;
+        rows.push({ title: row.title, details: row.details, attendance: { classId, present, absent, excused, cancelled, marked, total } });
+      } else rows.push({ title: row.title, details: row.details, ...(portrait ? { portrait } : {}) });
     }
     return { kind: resource as Reader, rows };
   }
@@ -84,10 +89,12 @@ function validatedData(resource: Operation, data: unknown, weekStart?: string): 
   return { kind: resource, [field]: clean } as ResourceData;
 }
 
-export function readScript(resource: Operation, id: number, channel: string, weekStart?: string, polish = false): string {
+export function readScript(resource: Operation, id: number, channel: string, weekStart?: string, polish = false, classId?: number): string {
   if (!Object.hasOwn(ROUTES, resource)) throw new ReadError('UNSUPPORTED_MARKUP');
   if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) throw new ReadError('UNSUPPORTED_MARKUP');
-  const path = resource === 'week' ? `${ROUTES.week}?weekStartDate=${weekStart}` : ROUTES[resource];
+  if (classId !== undefined && (resource !== 'attendance' || !Number.isSafeInteger(classId) || classId <= 0)) throw new ReadError('UNSUPPORTED_MARKUP');
+  const path = classId !== undefined ? `/apiv2/api/attendance/student/${classId}/attendance`
+    : resource === 'week' ? `${ROUTES.week}?weekStartDate=${weekStart}` : ROUTES[resource];
   return `void (async () => {
     if (!['https://gakko.pjwstk.edu.pl','https://gakko.pja.edu.pl'].includes(location.origin) || location.pathname !== '/dashboard') return;
     const channel = ${JSON.stringify(channel)};
@@ -163,6 +170,7 @@ export function readScript(resource: Operation, id: number, channel: string, wee
 
 type Pending = {
   resource: Operation;
+  classId?: number;
   weekStart?: string;
   resolve: (value: Payload) => void;
   reject: (error: ReadError) => void;
@@ -176,24 +184,27 @@ export class ReadOnlyClient {
   private pending = new Map<number, Pending>();
   private sequence = 0;
   private connected = false;
+  private attendanceClasses = new Set<number>();
 
   constructor(send: (script: string) => void, channel: string) { this.send = send; this.channel = channel; }
   connect() { this.connected = true; }
   disconnect(code: ReadErrorCode = 'AUTH_REQUIRED') {
     this.connected = false;
+    this.attendanceClasses.clear();
     for (const entry of this.pending.values()) { clearTimeout(entry.timer); entry.reject(new ReadError(code)); }
     this.pending.clear();
   }
 
-  read<R extends Operation>(resource: R, weekStart?: string, polish = false): Promise<Responses[R]> {
+  read<R extends Operation>(resource: R, weekStart?: string, polish = false, classId?: number): Promise<Responses[R]> {
     if (!this.connected) return Promise.reject(new ReadError('AUTH_REQUIRED'));
+    if (classId !== undefined && (resource !== 'attendance' || !this.attendanceClasses.has(classId))) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
     if (!Object.hasOwn(ROUTES, resource)) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
     if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
     return new Promise<Payload>((resolve, reject) => {
       const id = ++this.sequence;
       const timer = setTimeout(() => { this.pending.delete(id); reject(new ReadError('TIMEOUT')); }, 20000);
-      this.pending.set(id, { resource, weekStart, resolve, reject, timer });
-      try { this.send(readScript(resource, id, this.channel, weekStart, polish)); }
+      this.pending.set(id, { resource, weekStart, classId, resolve, reject, timer });
+      try { this.send(readScript(resource, id, this.channel, weekStart, polish, classId)); }
       catch { clearTimeout(timer); this.pending.delete(id); reject(new ReadError('NETWORK')); }
     }) as Promise<Responses[R]>;
   }
@@ -208,6 +219,10 @@ export class ReadOnlyClient {
       const data = message.ok === true ? validatedData(entry.resource, message.data, entry.weekStart) : null;
       const errors: ReadErrorCode[] = ['SESSION_EXPIRED', 'NETWORK', 'TIMEOUT', 'PARSER_ERROR', 'UNSUPPORTED_MARKUP', 'HTTP_ERROR', 'RESPONSE_TOO_LARGE'];
       if (message.ok === true && !data) return false;
+      if (data?.kind === 'attendance') {
+        if (data.rows.some(row => !!row.attendance !== (entry.classId === undefined))) return false;
+        if (entry.classId === undefined) this.attendanceClasses = new Set(data.rows.map(row => row.attendance!.classId));
+      }
       if (message.ok !== true && (message.ok !== false || !errors.includes(message.error))) return false;
       clearTimeout(entry.timer);
       this.pending.delete(message.id);

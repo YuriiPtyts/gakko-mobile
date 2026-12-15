@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AcademicFrame, Panel, LoadState, LessonRow, UpdatedAt, styles } from '../../components/AcademicUI';
 import { ActionButton, IconButton } from '../../components/Controls';
@@ -27,6 +28,7 @@ function TimetableScreen() {
   const rows = lessons.map(lesson => ({ course: lesson.course, time: `${lesson.start.slice(0, 5)} – ${lesson.end.slice(0, 5)}`,
     details: [lesson.classType, lesson.remote ? t('remoteClass') : lesson.room, lesson.group].filter(Boolean).join(' · ') }));
   return <AcademicFrame title={t('weeklyTimetable')} refreshing={state.loading} onRefresh={state.refresh}>
+    <ActionButton secondary label={t('attendance')} onPress={() => router.push('/service/classes?section=attendance')} />
     <View style={local.weekBar}>
       {Platform.OS !== 'web' && <IconButton icon="chevron-back" label={t('previousWeek')} disabled={state.loading} onPress={() => moveWeek(addDays(weekStart, -7))} />}
       <Text style={local.range}>{formatDay(weekStart, locale, { day: 'numeric', month: 'short' })} – {formatDay(addDays(weekStart, 6), locale, { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
