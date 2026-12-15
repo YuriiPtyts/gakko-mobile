@@ -18,6 +18,11 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
     if (doc.querySelector('#loginForm,input[type=password]')) throw new Error('SESSION_EXPIRED');
     doc.querySelectorAll('.blurred').forEach(e => e.replaceChildren());
     doc.querySelectorAll('.modal,[hidden],.kt-hidden,.d-none').forEach(e => e.remove());
+    if (kind === 'helpTopics') {
+      for (const option of doc.querySelectorAll('.kt-content select#select-category option:not([disabled])')) {
+        if (/^\d+$/.test(option.getAttribute('value') ?? '')) add(text(option));
+      }
+    }
     if (kind === 'contactDetails') {
       for (const [selector, label] of [['input[type=email][disabled]', pl ? 'Email kontaktowy' : 'Contact email'], ['input#phone-number[type=number]', pl ? 'Numer telefonu' : 'Phone number']]) {
         const field = doc.querySelector(`.kt-content .form-group ${selector}`);
@@ -32,7 +37,9 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
     const doc = clean(body);
     const content = doc.querySelector('.kt-content') ?? fail();
     if (content.querySelector('.alert-danger')) fail();
-    if (kind === 'personalData') {
+    if (kind === 'helpTopics') {
+      if (!rows.length) fail();
+    } else if (kind === 'personalData') {
       add(text(content.querySelector('.kt-widget__username')));
       const src = content.querySelector('.kt-widget__media img')?.getAttribute('src') ?? '';
       if (src.length <= 300000 && /^data:image\/(png|jpeg);base64,(?:\/9j\/|iVBORw0KGgo)[A-Za-z0-9+/]*={0,2}$/.test(src)) {
@@ -92,7 +99,28 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
   }
   const data = JSON.parse(body);
   if (!data || typeof data !== 'object') fail();
-  if (kind === 'fees') {
+  if (kind === 'petitionManuals') {
+    if (!Array.isArray(data.manuals)) fail();
+    for (const item of data.manuals) {
+      if (typeof item.visible !== 'boolean') fail();
+      if (!item.visible) continue;
+      const field = (name: string) => string((!pl && item['english' + name]) || item['polish' + name] || '');
+      const doc = clean(field('StudentManual'));
+      doc.body.querySelectorAll('br,li,p,div').forEach(node => node.append('\n'));
+      add(field('Name'), field('PetitionCategory'), field('DescriptionStrippedHtml'), doc.body.textContent?.trim().replace(/\n{3,}/g, '\n\n') ?? '');
+    }
+  } else if (kind === 'appointmentOffices' || kind === 'internshipStudies') {
+    if (!Array.isArray(data)) fail();
+    for (const item of data) {
+      if (kind === 'appointmentOffices') add(string(item.name));
+      else {
+        if (typeof item.departmentHasLock !== 'boolean') fail();
+        const notice = (!pl && item.departmentLockAnnouncementEng) || item.departmentLockAnnouncement;
+        add(string(item.name), item.departmentHasLock ? (pl ? 'Ograniczenia' : 'Restrictions') : '',
+          item.departmentHasLock && notice ? text(clean(string(notice)).body) : '');
+      }
+    }
+  } else if (kind === 'fees') {
     add(pl ? 'Saldo' : 'Balance', money(data.balance));
     add(pl ? 'Do zapłaty' : 'Unpaid charges', money(data.unpaidChargesAmount));
     add(pl ? 'W ciągu miesiąca' : 'Due within a month', money(data.upcomingPaymentsInOneMonth));

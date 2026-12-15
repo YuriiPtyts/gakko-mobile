@@ -1,4 +1,6 @@
 export const servicePaths = {
+  petitionManuals: '/apiv2/api/petitions/submit/init', appointmentOffices: '/apiv2/api/appointment-registrations/deaneries',
+  internshipStudies: '/apiv2/api/internships/students/studies', helpTopics: '/helpdesk/new-issue',
   courseList: '/edux', personalData: '/deanery/personal-data', contactDetails: '/deanery/contact-details',
   studiesHistory: '/deanery/studies-history', curriculum: '/deanery/curriculum', invoice: '/deanery/invoice',
   obligations: '/deanery/obligations', issueList: '/helpdesk', archivedIssues: '/helpdesk/archived-issues',

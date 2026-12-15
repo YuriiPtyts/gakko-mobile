@@ -115,6 +115,20 @@ export function readScript(resource: Operation, id: number, channel: string, wee
       phase = 'parse';
       ${Object.hasOwn(servicePaths, resource) ? `
       if (${path.startsWith('/apiv2/')} && /^\\s*</.test(html)) throw new Error('SESSION_EXPIRED');
+      if (resource === 'submittedPetitions' || resource === 'archivedPetitions') {
+        const first = JSON.parse(html);
+        if (!Array.isArray(first.items) || !Number.isSafeInteger(first.totalCount) || first.totalCount < first.items.length) throw new Error('UNSUPPORTED_MARKUP');
+        for (let page = 2; page <= 10 && first.items.length < first.totalCount; page++) {
+          phase = 'request';
+          const next = await get(${JSON.stringify(path)}.replace('pageNumber=1', 'pageNumber=' + page));
+          phase = 'parse';
+          const batch = JSON.parse(next);
+          if (!Array.isArray(batch.items) || batch.totalCount !== first.totalCount || batch.items.length > 10) throw new Error('UNSUPPORTED_MARKUP');
+          if (!batch.items.length) break;
+          first.items.push(...batch.items);
+        }
+        html = JSON.stringify(first);
+      }
       if (resource === 'resultsReport') {
         const registrations = JSON.parse(html);
         if (!Array.isArray(registrations) || registrations.length > 10) throw new Error('UNSUPPORTED_MARKUP');
