@@ -11,6 +11,7 @@ const pages = {
 
 /** Use an official page as the sign-in entry point. Never send the user to raw API URLs. */
 export function universityPage(source: Source, course?: CoursePage): string {
+  if (source === 'studentSchedule') return new URL('/attendance/my-student-schedule', HOME_URL).href;
   if (source === 'courseList' && course && Number.isSafeInteger(course.id) && course.id > 0 && ['materials','tests'].includes(course.section)) {
     return new URL(`/edux/${course.id}/${course.section}`, HOME_URL).href;
   }

@@ -51,7 +51,8 @@ For standalone builds, use the existing `eas.json` profiles, your own Expo proje
 - **Saved pages on web:** appointment history, exchange announcements, applications and student card requirements can be read from rendered HTML or a Safari archive. Only records visible on the saved page are available. An empty JavaScript shell cannot be imported. These pages have no native GET reader.
 - **Motion:** tab transitions, timetable changes, grade details and petition instructions follow the system Reduce Motion setting.
 - **Guides:** BonsAI opens a local guide search, and Student card explains activation, renewal and physical cards. These do not connect to live chat, show ID status or activate an ID. Sources: [PJATK student information](https://pja.edu.pl/dla-studenta/) and [PJATK GAKKO guide](https://bss.pja.edu.pl/en/docs/students/gakko/).
-- **Unavailable:** software, email, Suggester, recruitment and separate general/group schedules. Some readers (including surveys, appointments and diploma lists) were verified live only with empty results. No forms, chat, test launches, payment actions or submissions.
+- **My class schedule:** open Services → My class schedule to browse your week, search for a teacher or student group, and expand a class for its location and group. The web app accepts a saved JSON response for one week. The university’s 3D room map is unavailable.
+- **Unavailable:** software, email, Suggester, recruitment and the general timetable. Some readers (including surveys, appointments and diploma lists) were verified live only with empty results. No forms, chat, test launches, payment actions or submissions.
 
 **English / Polski:** choose the interface language in **Account & privacy → Language**. The saved choice takes precedence over the runtime locale (Polish for `pl`, English otherwise). Only `en` or `pl` is stored locally, using Expo SQLite key-value storage on native and localStorage in the web preview. If storage fails, the interface still switches and reports that the choice is session-only. Dates use the chosen language and Warsaw time. University records, passwords and session tokens are never saved in this preference store, translated or changed. SDK 58's Expo Go includes the default SQLite module; custom native configurations require a development build.
 
@@ -69,6 +70,7 @@ The main tabs use these verified operations:
 | Grade history | `/deanery/grades-history` |
 | General announcements | `/edux/general-announcements` |
 | Weekly calendar | `/apiv2/api/attendance/student/week?weekStartDate=YYYY-MM-DD` (validated Monday only) |
+| My class schedule | `/apiv2/api/student-schedule/week`, `/targets` and `/browse/week` under the same prefix. Browsing requires a teacher or group returned by a search in this session. |
 
 `ReadOnlyClient` also allows the fixed GET operations in `src/data/serviceReads.ts`. Results reports use numeric registration IDs from the same session's registration list. HTML is parsed as inert documents. The bridge validates the returned rows and strips unrelated fields. No arbitrary URL, method or form is exposed to screens.
 

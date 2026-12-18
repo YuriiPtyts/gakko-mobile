@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState, Platform } from 'react-native';
 import { ReadError, ReadOnlyClient, type ReadErrorCode } from '../data/ReadOnlyClient';
 import type { DataByResource, Resource } from '../data/models';
-import type { CourseModule, Reader, ServiceData } from '../data/serviceReads';
+import type { CourseModule, Reader, ScheduleQuery, ServiceData } from '../data/serviceReads';
 import type { CoursePage, SavedPage } from '../data/localFile';
 import type { MessageKey } from '../i18n/messages';
 import { isPortalUrl } from '../portal/policy';
@@ -25,7 +25,7 @@ function emptyResources(): Resources {
 type GakkoState = {
   status: SessionStatus; resources: Resources;
   load: (resource: Resource, force?: boolean) => Promise<void>;
-  readService: (reader: Reader, polish: boolean, classId?: number, section?: CourseModule) => Promise<ServiceData>;
+  readService: (reader: Reader, polish: boolean, classId?: number, section?: CourseModule, schedule?: ScheduleQuery) => Promise<ServiceData>;
   signIn: () => void; signOut: () => void;
   weekStart: string; selectWeek: (value: string) => boolean;
 };
@@ -101,11 +101,11 @@ export function GakkoProvider({ children }: PropsWithChildren) {
     }
   }, [changeStatus, lifecycle]);
 
-  const readService = useCallback(async (reader: Reader, polish: boolean, classId?: number, section?: CourseModule) => {
+  const readService = useCallback(async (reader: Reader, polish: boolean, classId?: number, section?: CourseModule, schedule?: ScheduleQuery) => {
     if (statusRef.current !== 'ready' || !clientRef.current) throw new ReadError('AUTH_REQUIRED');
     const generation = epoch.current;
     try {
-      const result = await clientRef.current.read(reader, undefined, polish, classId, section);
+      const result = await clientRef.current.read(reader, undefined, polish, classId, section, schedule);
       if (generation !== epoch.current) throw new ReadError('AUTH_REQUIRED');
       return result;
     } catch (error) {

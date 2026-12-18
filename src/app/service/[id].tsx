@@ -26,7 +26,7 @@ export default function ServiceScreen() {
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingRight: 48, borderBottomWidth: 1, borderColor: colors.border }}>
       <IconButton icon="chevron-back" label={t('back')} onPress={back} />
-      <Text accessibilityRole="header" style={[styles.pageTitle, { flex: 1, textAlign: 'center' }]}>{t(service?.title ?? 'services')}</Text>
+      <Text accessibilityRole="header" style={[styles.pageTitle, { flex: 1, textAlign: 'center' }]}>{t(id === 'student-schedule' ? 'scheduleService' : service?.title ?? 'services')}</Text>
     </View>
     {id === 'classes' && section && <View style={{ flexDirection: 'row', paddingHorizontal: 12, borderBottomWidth: 1, borderColor: colors.border }}>
       {(['calendar', 'attendance', 'assessmentRules'] as const).map(key => <Pressable key={key} accessibilityRole="tab" aria-selected={key === section} accessibilityState={{ selected: key === section }}

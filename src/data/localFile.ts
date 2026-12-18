@@ -113,5 +113,15 @@ export function localFile(source: Source, input: string, pl: boolean, owner: Doc
     input = JSON.stringify([{ semester, report }]);
   }
   if (Object.hasOwn(savedPaths, source)) return savedPage(source as SavedPage, html(input), pl);
+  if (source === 'studentSchedule') {
+    const data = parseService(source, input, pl, html);
+    const date = data.rows[0]?.slot?.date;
+    if (date) {
+      const monday = addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+      const sunday = addDays(monday, 6);
+      if (data.rows.some(row => !row.slot || row.slot.date < monday || row.slot.date > sunday)) throw new Error('FORMAT');
+    }
+    return data;
+  }
   return parseService(source as Reader, input, pl, html, course?.id, course?.section);
 }

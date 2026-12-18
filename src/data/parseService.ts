@@ -1,7 +1,7 @@
 import type { CourseModule, Reader, ServiceData, ServiceRow } from './serviceReads.ts';
 
 /** Runs inside the university session. Only the displayed fields leave the page. */
-export function parseService(kind: Reader, body: string, pl: boolean, parseHtml: (source: string) => Document, courseId?: number, section?: CourseModule): ServiceData {
+export function parseService(kind: Reader, body: string, pl: boolean, parseHtml: (source: string) => Document, courseId?: number, section?: CourseModule, lookup = false): ServiceData {
   const rows: ServiceRow[] = [];
   const attempts = new Map<Element, NonNullable<ServiceRow['results']>>();
   const fail = (): never => { throw new Error('UNSUPPORTED_MARKUP'); };
@@ -52,6 +52,7 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
     return doc;
   }
   if (/^\s*</.test(body)) {
+    if (kind === 'studentSchedule') fail();
     const doc = clean(body);
     const content = doc.querySelector('.kt-content') ?? fail();
     if (kind === 'courseList' && courseId !== undefined) {
@@ -168,7 +169,26 @@ export function parseService(kind: Reader, body: string, pl: boolean, parseHtml:
   }
   const data = JSON.parse(body);
   if (!data || typeof data !== 'object') fail();
-  if (kind === 'attendance') {
+  if (kind === 'studentSchedule') {
+    if (!Array.isArray(data)) fail();
+    for (const item of data) {
+      if (lookup) {
+        if (!Number.isSafeInteger(item.id) || item.id < 1) fail();
+        add(string(item.displayName), string(item.description ?? ''));
+        rows[rows.length - 1].targetId = item.id;
+        continue;
+      }
+      const date = string(item.date).slice(0, 10);
+      const start = string(item.startTime), end = string(item.endTime);
+      if (item.date !== `${date}T00:00:00` || !/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date))
+        || new Date(date).toISOString().slice(0,10) !== date || typeof item.isReservation !== 'boolean'
+        || ![start,end].every(t => /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(t)) || end <= start) fail();
+      const reservation = item.isReservation ? (pl ? 'Rezerwacja' : 'Reservation') : '';
+      add([string(item.subjectCode ?? ''), string(item.subjectName ?? '')].filter(Boolean).join(' – ') || reservation,
+        [string(item.classType ?? ''), reservation].filter(Boolean).join(' · '));
+      rows[rows.length - 1].slot = { date, start: start.slice(0,5), end: end.slice(0,5), building: string(item.building ?? ''), room: string(item.room ?? ''), group: string(item.groupName ?? '') };
+    }
+  } else if (kind === 'attendance') {
     if (Array.isArray(data)) {
       for (const item of data) {
         const { classId, markedMeetings: marked, totalMeetings: total, absentCount: absent, excusedCount: excused, cancelledCount: cancelled } = item;

@@ -1,4 +1,5 @@
 export const servicePaths = {
+  studentSchedule: '/apiv2/api/student-schedule/week',
   attendance: '/apiv2/api/attendance/student/semester-classes',
   assessmentRules: '/apiv2/api/assessment-rules/student/classes?page=1&pageSize=25',
   petitionManuals: '/apiv2/api/petitions/submit/init', appointmentOffices: '/apiv2/api/appointment-registrations/deaneries',
@@ -20,6 +21,8 @@ export type Reader = keyof typeof servicePaths;
 export type AttendanceCounts = { classId: number; present: number; absent: number; excused: number; cancelled: number; marked: number; total: number | null };
 export type Meeting = { type: string; group: string; date: string; savedDate?: string; time: string; room: string; upcoming?: number };
 export type CourseModule = 'materials' | 'tests';
+export type ScheduleQuery = { search: string; type: 2 | 3 } | { week: string; target?: { type: 2 | 3; id: number } };
 export type ServiceRow = { title: string; details: string; portrait?: string; attendance?: AttendanceCounts; meeting?: Meeting; ruleId?: number;
+  targetId?: number; slot?: { date: string; start: string; end: string; building: string; room: string; group: string };
   courseId?: number; badge?: string; folder?: string; score?: string; path?: string; results?: { path: string; label: string }[] };
 export type ServiceData = { kind: Reader; rows: ServiceRow[] };

@@ -10,6 +10,7 @@
 | `(tabs)/_layout.tsx` | Builds the five main tabs and the account shortcut. |
 | `(tabs)/index.tsx` | Renders six Home panels. Latest marks come from the dashboard, separately from grade history. |
 | `(tabs)/timetable.tsx` | Selects a day and shows that day's lessons from the chosen week. |
+| `components/StudentSchedule.tsx` | Groups classes by day and opens details. Native searches use teacher (2) or group (3) IDs from the current session. Web imports one week of JSON. |
 | `(tabs)/grades.tsx` | Searches, sorts and expands grade records without sending searches to PJATK. |
 | `(tabs)/announcements.tsx` | Filters notices and expands text and verified links. |
 | `(tabs)/services.tsx` | Searches the catalogue by section or destination in either language. |

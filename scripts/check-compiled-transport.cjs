@@ -47,6 +47,9 @@ async function checkPlatform(platform) {
     <td>5</td><td>Egzamin</td><td>30</td><td>01.06.2026</td><td>Example Lecturer</td><td>Summer</td><td>1</td>
     </tr></tbody></table>`;
   const fixtures = {
+    studentSchedule: { path: '/apiv2/api/student-schedule/week?weekStartDate=2026-12-14', field: 'rows', html: JSON.stringify([
+      { date: '2026-12-14T00:00:00', startTime: '10:15:00', endTime: '11:45:00', subjectName: 'Example course', room: 'A101', isReservation: false },
+    ]) },
     internships: { path: '/apiv2/api/internships/progress', field: 'rows', html: JSON.stringify({ progressions: [
       { studyName: 'Example course', completedHours: 20, remainingHours: 60, requiredHours: 80, studyId: 1 },
     ] }) },
@@ -82,20 +85,22 @@ async function checkPlatform(platform) {
   try {
     client.connect();
     for (resource of Object.keys(fixtures)) {
-      const result = await client.read(resource, resource === 'week' ? '2026-12-14' : undefined);
+      const read = () => resource === 'studentSchedule' ? client.read(resource, undefined, false, undefined, undefined, { week: '2026-12-14' })
+        : client.read(resource, resource === 'week' ? '2026-12-14' : undefined);
+      const result = await read();
       assert.equal(result.kind, resource);
       assert.equal(result[fixtures[resource].field].length, 1);
       const row = result[fixtures[resource].field][0];
       assert.equal(row.course || row.title, resource === 'announcements' ? 'Example notice' : 'Example course');
       if (resource === 'announcements') assert.equal(row.links[0].url, 'https://example.org/info');
       expired = true;
-      await assert.rejects(client.read(resource, resource === 'week' ? '2026-12-14' : undefined), /SESSION_EXPIRED/);
+      await assert.rejects(read(), /SESSION_EXPIRED/);
       expired = false;
     }
     resource = 'dashboard';
     fixtures.dashboard.html = '<div class="kt-content"><div class="kt-portlet"><h3>Plan zajęć na dziś</h3><div class="alert alert-secondary"><div class="alert-text">Plan zajęć na dziś jest pusty</div></div></div></div>';
     assert.equal((await client.read('dashboard')).schedule.length, 0);
-    assert.equal(requests, 11);
+    assert.equal(requests, 2 * Object.keys(fixtures).length + 1);
     console.log(`PASS: Metro-compiled ${platform}: academic and service requests, expired sessions and the live empty-day regression.`);
   } finally { client.disconnect(); dom.window.close(); }
 }

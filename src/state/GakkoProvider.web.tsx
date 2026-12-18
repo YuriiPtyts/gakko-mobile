@@ -42,7 +42,10 @@ function FileView({ source, title, children, course }: PropsWithChildren<{ sourc
   </Context.Provider>;
   return <ScrollView style={{ backgroundColor: colors.background, flex: 1 }} contentContainerStyle={{ maxWidth: 720, width: '100%', alignSelf: 'center', padding: 16, gap: 16 }}>
     <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: 18, color: colors.text }}>{title}</Text>
-    {source === 'week' && <ActionButton secondary label={t('attendance')} onPress={() => router.push('/service/classes?section=attendance')} />}
+    {source === 'week' && <>
+      <ActionButton secondary label={t('studentSchedule')} onPress={() => router.push('/service/student-schedule')} />
+      <ActionButton secondary label={t('attendance')} onPress={() => router.push('/service/classes?section=attendance')} />
+    </>}
     <View style={{ backgroundColor: colors.surface, borderRadius: 4, padding: 20, gap: 10 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, color: colors.text, fontSize: 16 }}>{t('account')}</Text>
       <UniversityLogin source={source} course={course} />

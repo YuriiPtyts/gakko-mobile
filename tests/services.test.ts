@@ -8,7 +8,7 @@ import { ReadOnlyClient } from '../src/data/ReadOnlyClient.ts';
 import { dictionaries } from '../src/i18n/messages.ts';
 
 test('the hub includes every top-level service in the supplied sidebar, with translated destinations', () => {
-  const ids = ['dashboard', 'bonsai', 'edux', 'regulations', 'deanery', 'classes', 'petitions', 'appointments', 'survey', 'internships', 'mobility', 'diploma', 'schedule', 'helpdesk', 'software', 'email', 'suggester', 'recruitment'];
+  const ids = ['dashboard', 'bonsai', 'edux', 'regulations', 'deanery', 'classes', 'student-schedule', 'petitions', 'appointments', 'survey', 'internships', 'mobility', 'diploma', 'schedule', 'helpdesk', 'software', 'email', 'suggester', 'recruitment'];
   assert.deepEqual(services.map(service => service.id), ids);
   assert.equal(new Set(services.map(service => service.id)).size, services.length);
   for (const service of services) {

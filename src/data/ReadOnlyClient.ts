@@ -1,9 +1,9 @@
 import { PORTAL_PARSER_SOURCE, SERVICE_PARSER_SOURCE, WEEKLY_PARSER_SOURCE } from './parserSource.generated.ts';
-import { servicePaths, type CourseModule, type Reader, type ServiceData, type ServiceRow } from './serviceReads.ts';
+import { servicePaths, type CourseModule, type Reader, type ScheduleQuery, type ServiceData, type ServiceRow } from './serviceReads.ts';
 import { isPortalUrl } from '../portal/policy.ts';
 import type { DashboardData, DataByResource, Resource, ResourceData } from './models.ts';
 import { safeBrowserUrl } from './browserLinks.ts';
-import { isWeekStart } from './weekDates.ts';
+import { addDays, isWeekStart } from './weekDates.ts';
 import { parseWeeklyTimetable } from './parseWeeklyTimetable.ts';
 
 type Operation = Resource | Reader;
@@ -23,13 +23,28 @@ export class ReadError extends Error {
   constructor(code: ReadErrorCode) { super(code); this.code = code; }
 }
 
-function validatedData(resource: Operation, data: unknown, weekStart?: string, classId?: number, section?: CourseModule): Payload | null {
+function validatedData(resource: Operation, data: unknown, weekStart?: string, classId?: number, section?: CourseModule, schedule?: ScheduleQuery): Payload | null {
   if (!data || typeof data !== 'object' || !('kind' in data) || data.kind !== resource) return null;
   if (Object.hasOwn(servicePaths, resource)) {
     if (!('rows' in data) || !Array.isArray(data.rows) || data.rows.length > 2000) return null;
     const rows = [];
     for (const row of data.rows) {
       if (!row || typeof row.title !== 'string' || !row.title || row.title.length > 2000 || typeof row.details !== 'string' || row.details.length > 50000) return null;
+      if (resource === 'studentSchedule' && schedule) {
+        const { title, details, targetId, slot } = row;
+        if ('search' in schedule) {
+          if (!Number.isSafeInteger(targetId) || targetId <= 0) return null;
+          rows.push({ title, details, targetId });
+        } else {
+          if (!slot) return null;
+          const { date, start, end, room, building, group } = slot;
+          if (![date,start,end,room,building,group].every(s => typeof s === 'string' && s.length <= 500)
+            || !/^\d{4}-\d\d-\d\d$/.test(date) || date < schedule.week || date > addDays(schedule.week, 6)
+            || ![start,end].every(v => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)) || start >= end) return null;
+          rows.push({ title, details, slot: { date, start, end, room, building, group } });
+        }
+        continue;
+      }
       if (resource === 'courseList') {
         const clean: ServiceRow = { title: row.title, details: row.details };
         if (classId === undefined) {
@@ -121,12 +136,27 @@ function validatedData(resource: Operation, data: unknown, weekStart?: string, c
   return { kind: resource, [field]: clean } as ResourceData;
 }
 
-export function readScript(resource: Operation, id: number, channel: string, weekStart?: string, polish = false, classId?: number, section?: CourseModule): string {
+function schedulePath(query?: ScheduleQuery) {
+  const invalid = () => { throw new ReadError('UNSUPPORTED_MARKUP'); };
+  if (!query) return invalid();
+  if ('search' in query) {
+    if (![2,3].includes(query.type) || typeof query.search !== 'string' || query.search.trim().length < 2 || query.search.length > 100) return invalid();
+    return `/apiv2/api/student-schedule/targets?search=${encodeURIComponent(query.search.trim())}&targetType=${query.type}`;
+  }
+  if (!isWeekStart(query.week)) return invalid();
+  const target = query.target;
+  if (!target) return `${servicePaths.studentSchedule}?weekStartDate=${query.week}`;
+  if (![2,3].includes(target.type) || !Number.isSafeInteger(target.id) || target.id < 1) return invalid();
+  return `/apiv2/api/student-schedule/browse/week?weekStartDate=${query.week}&targetType=${target.type}&targetId=${target.id}`;
+}
+
+export function readScript(resource: Operation, id: number, channel: string, weekStart?: string, polish = false, classId?: number, section?: CourseModule, schedule?: ScheduleQuery): string {
   if (!Object.hasOwn(ROUTES, resource)) throw new ReadError('UNSUPPORTED_MARKUP');
   if (resource === 'week' ? !isWeekStart(weekStart) : weekStart !== undefined) throw new ReadError('UNSUPPORTED_MARKUP');
   if (section !== undefined && (resource !== 'courseList' || classId === undefined || !['materials','tests'].includes(section))) throw new ReadError('UNSUPPORTED_MARKUP');
   if (classId !== undefined && (!['attendance', 'assessmentRules', 'courseList'].includes(resource) || !Number.isSafeInteger(classId) || classId <= 0)) throw new ReadError('UNSUPPORTED_MARKUP');
-  const path = resource === 'courseList' && classId !== undefined ? `/edux/${classId}${section ? '/' + section : ''}`
+  if (schedule && resource !== 'studentSchedule') throw new ReadError('UNSUPPORTED_MARKUP');
+  const path = resource === 'studentSchedule' ? schedulePath(schedule) : resource === 'courseList' && classId !== undefined ? `/edux/${classId}${section ? '/' + section : ''}`
     : classId !== undefined ? (resource === 'assessmentRules' ? `/apiv2/api/assessment-rules/student/classes/${classId}/published` : `/apiv2/api/attendance/student/${classId}/attendance`)
     : resource === 'week' ? `${ROUTES.week}?weekStartDate=${weekStart}` : ROUTES[resource];
   return `void (async () => {
@@ -185,7 +215,7 @@ export function readScript(resource: Operation, id: number, channel: string, wee
         html = JSON.stringify(reports);
       }
       const parseService = ${SERVICE_PARSER_SOURCE};
-      send({ok:true, data:parseService(resource, html, ${polish === true}, source => new DOMParser().parseFromString(source, 'text/html'), ${classId}, ${JSON.stringify(section)})}); return;` : ''}
+      send({ok:true, data:parseService(resource, html, ${polish === true}, source => new DOMParser().parseFromString(source, 'text/html'), ${classId}, ${JSON.stringify(section)}, ${!!schedule && 'search' in schedule})}); return;` : ''}
       if (resource === 'week') {
         if (/^\\s*</.test(html)) { send({ok:false, error:'SESSION_EXPIRED'}); return; }
         const parseWeek = ${WEEKLY_PARSER_SOURCE};
@@ -203,6 +233,7 @@ export function readScript(resource: Operation, id: number, channel: string, wee
 }
 
 type Pending = {
+  schedule?: ScheduleQuery;
   resource: Operation;
   classId?: number;
   section?: CourseModule;
@@ -222,6 +253,7 @@ export class ReadOnlyClient {
   private attendanceClasses = new Set<number>();
   private publishedClasses = new Set<number>();
   private courses = new Map<number, Set<string>>();
+  private scheduleTargets = new Set<string>();
 
   constructor(send: (script: string) => void, channel: string) { this.send = send; this.channel = channel; }
   connect() { this.connected = true; }
@@ -230,12 +262,14 @@ export class ReadOnlyClient {
     this.attendanceClasses.clear();
     this.publishedClasses.clear();
     this.courses.clear();
+    this.scheduleTargets.clear();
     for (const entry of this.pending.values()) { clearTimeout(entry.timer); entry.reject(new ReadError(code)); }
     this.pending.clear();
   }
 
-  read<R extends Operation>(resource: R, weekStart?: string, polish = false, classId?: number, section?: CourseModule): Promise<Responses[R]> {
+  read<R extends Operation>(resource: R, weekStart?: string, polish = false, classId?: number, section?: CourseModule, schedule?: ScheduleQuery): Promise<Responses[R]> {
     if (!this.connected) return Promise.reject(new ReadError('AUTH_REQUIRED'));
+    if (schedule && 'week' in schedule && schedule.target && !this.scheduleTargets.has(`${schedule.target.type}:${schedule.target.id}`)) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
     if (classId !== undefined && !(resource === 'attendance' && this.attendanceClasses.has(classId))
       && !(resource === 'courseList' && this.courses.has(classId) && (section === undefined || this.courses.get(classId)?.has(section)))
       && !(resource === 'assessmentRules' && this.publishedClasses.has(classId))) return Promise.reject(new ReadError('UNSUPPORTED_MARKUP'));
@@ -244,9 +278,9 @@ export class ReadOnlyClient {
     return new Promise<Payload>((resolve, reject) => {
       const id = ++this.sequence;
       const timer = setTimeout(() => { this.pending.delete(id); reject(new ReadError('TIMEOUT')); }, 20000);
-      this.pending.set(id, { resource, weekStart, classId, section, resolve, reject, timer });
-      try { this.send(readScript(resource, id, this.channel, weekStart, polish, classId, section)); }
-      catch { clearTimeout(timer); this.pending.delete(id); reject(new ReadError('NETWORK')); }
+      this.pending.set(id, { resource, weekStart, classId, section, schedule, resolve, reject, timer });
+      try { this.send(readScript(resource, id, this.channel, weekStart, polish, classId, section, schedule)); }
+      catch (error) { clearTimeout(timer); this.pending.delete(id); reject(error instanceof ReadError ? error : new ReadError('NETWORK')); }
     }) as Promise<Responses[R]>;
   }
 
@@ -257,9 +291,12 @@ export class ReadOnlyClient {
       if (message?.channel !== this.channel || message.type !== 'response') return false;
       const entry = this.pending.get(message.id);
       if (!entry || entry.resource !== message.resource) return false;
-      const data = message.ok === true ? validatedData(entry.resource, message.data, entry.weekStart, entry.classId, entry.section) : null;
+      const data = message.ok === true ? validatedData(entry.resource, message.data, entry.weekStart, entry.classId, entry.section, entry.schedule) : null;
       const errors: ReadErrorCode[] = ['SESSION_EXPIRED', 'NETWORK', 'TIMEOUT', 'PARSER_ERROR', 'UNSUPPORTED_MARKUP', 'HTTP_ERROR', 'RESPONSE_TOO_LARGE'];
       if (message.ok === true && !data) return false;
+      if (data?.kind === 'studentSchedule' && entry.schedule && 'search' in entry.schedule) {
+        for (const row of data.rows) this.scheduleTargets.add(`${entry.schedule.type}:${row.targetId}`);
+      }
       if (data?.kind === 'courseList') {
         if (entry.classId === undefined) this.courses = new Map(data.rows.map(row => [row.courseId!, new Set<string>()]));
         else if (!entry.section && this.courses.has(entry.classId)) this.courses.set(entry.classId, new Set(data.rows.map(row => row.title)));

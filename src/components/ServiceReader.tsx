@@ -12,11 +12,13 @@ import { AcademicFrame, AcademicListFrame, LoadState, styles, UpdatedAt } from '
 import SearchField from './SearchField';
 import { Classes, ClassDetail } from './AttendanceCard';
 import EduxCourse from './EduxCourse';
+import StudentSchedule from './StudentSchedule';
 
 type Props = { reader: Reader; title: string };
 
 export default function ServiceReader(props: Props) {
   const { status } = useGakko();
+  if (status === 'ready' && props.reader === 'studentSchedule') return <StudentSchedule />;
   // Unmount the records and search text whenever the session is lost.
   return status === 'ready' ? <Records {...props} /> : <AcademicFrame title={props.title} refreshing={false} onRefresh={() => {}} />;
 }
